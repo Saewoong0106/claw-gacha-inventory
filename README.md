@@ -6,23 +6,22 @@
 
 ## 팀원 작업 안내
 
-세 사람은 첫 이슈를 동시에 시작합니다. 각 이슈의 **시작할 일 → 작업 목록 → 완료 기준** 순서로 진행하세요.
+회의에서 본인 이름이 있는 행을 확인하고 **첫 이슈**부터 시작하세요. 공동 이슈에는 담당자별 작업과 두 사람이 같은 데이터로 확인할 완료 기준이 있습니다.
 
-| 담당 | 먼저 시작할 이슈 | 이어서 진행할 이슈 |
-| --- | --- | --- |
-| 강세웅 · DB | [#1 Oracle 스키마·테스트 데이터](https://github.com/Saewoong0106/claw-gacha-inventory/issues/1) | [#4 프로시저·트리거](https://github.com/Saewoong0106/claw-gacha-inventory/issues/4) |
-| 김동현 · 웹 | [#2 Spring 첫 화면·공통 메뉴](https://github.com/Saewoong0106/claw-gacha-inventory/issues/2) | [#5 관리 화면·Controller](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5) |
-| 박경민 · DB 연동 | [#3 검색 SQL 9개 검토·Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/issues/3) | [#6 검색·변경·프로시저 호출](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6) |
+| 담당 | 첫 이슈 · 바로 시작 | 다음 개인 작업 | 함께 연결할 기능 |
+| --- | --- | --- | --- |
+| 강세웅 · Oracle | [#1 스키마와 샘플 재고](https://github.com/Saewoong0106/claw-gacha-inventory/issues/1) | [#4 프로시저·트리거](https://github.com/Saewoong0106/claw-gacha-inventory/issues/4) | [#7 통합 검증·최종 취합](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
+| 김동현 · 웹 | [#2 Spring 첫 화면과 공통 메뉴](https://github.com/Saewoong0106/claw-gacha-inventory/issues/2) | [#5 기본 정보·재고 관리 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5) | [#9 플레이기록](https://github.com/Saewoong0106/claw-gacha-inventory/issues/9), [#10 운영 현황·분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/10), [#7 웹 검증 결과](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
+| 박경민 · DB 연동 | [#3 검색 9종의 조건과 결과 열](https://github.com/Saewoong0106/claw-gacha-inventory/issues/3) | [#8 Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/issues/8) → [#6 기본 정보·재고 JDBC](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6) | [#9 플레이기록](https://github.com/Saewoong0106/claw-gacha-inventory/issues/9), [#10 운영 현황·분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/10), [#7 연동 검증 결과](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
 
-**연동 시점** · 강세웅은 테이블·열 이름과 프로시저 입출력을 박경민에게 공유합니다. 김동현과 박경민은 화면에서 보낼 값과 돌려받을 값의 예시를 맞춥니다. 예를 들어 플레이 등록 후 화면에는 생성된 기록ID와 해당 상품의 최신 재고가 필요합니다.
+**작업을 넘기는 시점**
 
-**GitHub 작업 순서**
+- #1에서 강세웅이 샘플 ID와 예상 재고를, #2에서 김동현이 실행 가능한 Spring 브랜치를 공유하면 박경민이 #8에서 같은 재고를 조회합니다.
+- #3의 조회 명세로 김동현은 검색 화면을 설계할 수 있습니다. #4의 프로시저 입력·반환값은 박경민이 호출부를 구현하는 데 사용합니다.
+- #9·#10은 김동현이 웹 입력과 결과 표시를, 박경민이 실제 DB 호출과 반환값을 맡습니다. 두 사람이 같은 샘플의 화면·DB 결과를 대조하면 완료입니다.
+- #7은 세 사람 모두 담당합니다. 각자 검증 결과를 남기고 강세웅이 제출본을 취합합니다.
 
-1. 담당 이슈에서 첫 작업과 완료 기준을 확인한 뒤 최신 `main`에서 작업 브랜치를 만듭니다. 예를 들어 웹 첫 화면은 `feat/2-spring-menu`에서 작업합니다.
-2. 진행한 항목은 이슈에 체크하고, 다른 팀원에게 필요한 입력값·반환값이나 막힌 점은 해당 이슈 댓글에 남깁니다.
-3. 완료 기준을 확인하면 `main`으로 Pull Request(PR)를 엽니다. 본문에 실행 결과와 담당 이슈 번호를 적습니다. 예를 들어 `Closes #2`를 적으면 PR이 병합될 때 해당 이슈가 닫힙니다.
-
-연결된 기능부터 세 사람이 [#7 통합 테스트·최종 제출](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7)에서 같은 데이터로 검증하고 결과를 모읍니다.
+**브랜치와 PR** · 최신 `main`에서 작업 브랜치를 만듭니다(예: `feat/2-spring-menu`). PR에 관련 이슈와 실행 결과를 남깁니다. 공동 이슈에서 한 사람의 작업만 끝난 PR은 `Refs #9`처럼 연결하고, 함께 완료 기준을 확인한 마지막 PR에서 `Closes #9`를 사용하세요.
 
 ## 구현할 기능
 
