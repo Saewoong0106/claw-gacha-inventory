@@ -4,6 +4,26 @@
 
 매장 운영자가 웹에서 플레이 결과를 입력하면 어떤 기계에서 어떤 상품이 몇 개 나갔는지 추적할 수 있도록 하는 프로젝트입니다. 인형뽑기는 플레이기록으로 실제 성공률을 계산하고, 가챠는 상품별 배출 건수와 남은 재고를 확인합니다.
 
+## 팀원 작업 안내
+
+세 사람은 첫 이슈를 동시에 시작합니다. 각 이슈의 **시작할 일 → 작업 목록 → 완료 기준** 순서로 진행하세요.
+
+| 담당 | 먼저 시작할 이슈 | 이어서 진행할 이슈 |
+| --- | --- | --- |
+| 강세웅 · DB | [#1 Oracle 스키마·테스트 데이터](https://github.com/Saewoong0106/claw-gacha-inventory/issues/1) | [#4 프로시저·트리거](https://github.com/Saewoong0106/claw-gacha-inventory/issues/4) |
+| 김동현 · 웹 | [#2 Spring 첫 화면·공통 메뉴](https://github.com/Saewoong0106/claw-gacha-inventory/issues/2) | [#5 관리 화면·Controller](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5) |
+| 박경민 · DB 연동 | [#3 검색 SQL 9개 검토·Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/issues/3) | [#6 검색·변경·프로시저 호출](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6) |
+
+**연동 시점** · 강세웅은 테이블·열 이름과 프로시저 입출력을 박경민에게 공유합니다. 김동현과 박경민은 화면에서 보낼 값과 돌려받을 값의 예시를 맞춥니다. 예를 들어 플레이 등록 후 화면에는 생성된 기록ID와 해당 상품의 최신 재고가 필요합니다.
+
+**GitHub 작업 순서**
+
+1. 담당 이슈에서 첫 작업과 완료 기준을 확인한 뒤 최신 `main`에서 작업 브랜치를 만듭니다. 예를 들어 웹 첫 화면은 `feat/2-spring-menu`에서 작업합니다.
+2. 진행한 항목은 이슈에 체크하고, 다른 팀원에게 필요한 입력값·반환값이나 막힌 점은 해당 이슈 댓글에 남깁니다.
+3. 완료 기준을 확인하면 `main`으로 Pull Request(PR)를 엽니다. 본문에 실행 결과와 담당 이슈 번호를 적습니다. 예를 들어 `Closes #2`를 적으면 PR이 병합될 때 해당 이슈가 닫힙니다.
+
+연결된 기능부터 세 사람이 [#7 통합 테스트·최종 제출](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7)에서 같은 데이터로 검증하고 결과를 모읍니다.
+
 ## 구현할 기능
 
 | 운영자 작업 | 처리 계획 |
