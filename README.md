@@ -39,6 +39,24 @@ SQL Developer에서 빈 프로젝트용 Oracle 스키마에 접속한 뒤 아래
 | 101 | 10개 | 0개 |
 | 102 | 4개 | 미배치(조회 결과 0행) |
 
+### #8 Spring에서 Oracle 샘플 재고 조회
+
+01·02 SQL을 실행한 뒤 프로젝트 계정의 접속 정보를 환경 변수로 설정합니다. 아래 URL은 Oracle XE 예시입니다. SQL Developer에서 사용한 호스트·포트·서비스 이름에 맞춥니다.
+
+| 환경 변수 | 값 |
+| --- | --- |
+| `CLAW_GACHA_DB_URL` | `jdbc:oracle:thin:@//localhost:1521/XEPDB1` |
+| `CLAW_GACHA_DB_USERNAME` | 프로젝트 계정 이름(예: `CLAW_GACHA`) |
+| `CLAW_GACHA_DB_PASSWORD` | 프로젝트 계정의 비밀번호 |
+
+IntelliJ 실행 구성의 환경 변수나 터미널 세션에 값을 설정한 뒤, 저장소 루트에서 Oracle 프로필로 시작합니다.
+
+```sh
+mvn spring-boot:run -Dspring-boot.run.profiles=oracle
+```
+
+[샘플 재고 조회](http://localhost:8080/inventory/sample?machineId=101&productId=201)는 `{"machineId":101,"productId":201,"quantity":10}`을 반환합니다. `sql/03_verify.sql`의 첫 쿼리와 비교합니다. 재고가 0인 101·202는 HTTP 200에 수량 0이 반환되고, 미배치 조합 102·202는 HTTP 404가 반환됩니다. 기본 프로필로 실행하면 예시 화면을 열 수 있습니다.
+
 ### #4 프로시저·트리거 설치와 검증
 
 #1을 실행한 프로젝트 스키마에서 작업합니다. 계정에 `CREATE PROCEDURE`와 `CREATE TRIGGER` 권한이 필요합니다. 최초 설정 때 접속·테이블·시퀀스 권한만 부여했다면 관리자가 XEPDB1에서 `GRANT CREATE PROCEDURE, CREATE TRIGGER TO CLAW_GACHA;`를 한 번 실행합니다.
