@@ -39,22 +39,51 @@ SQL Developer에서 **프로젝트 계정의 새 워크시트**로 접속하고 
 
 ### 이슈별 작업 순서
 
-회의에서 본인 이름이 있는 행을 확인하고 **첫 이슈**부터 시작하세요. 공동 이슈에는 담당자별 작업과 두 사람이 같은 데이터로 확인할 완료 기준이 있습니다.
+교수님 피드백에 따른 첫 시연은 **부족한 재고 검색 → 기계 간 이동 → 이력 확인**입니다. 기존 작업이 있는 팀원은 아래 PR과 먼저 대조해 주세요.
 
-| 담당 | 첫 이슈 · 바로 시작 | 다음 개인 작업 | 함께 연결할 기능 |
-| --- | --- | --- | --- |
-| 강세웅 · Oracle | [#1 스키마와 샘플 재고](https://github.com/Saewoong0106/claw-gacha-inventory/issues/1) | [#4 프로시저·트리거](https://github.com/Saewoong0106/claw-gacha-inventory/issues/4) | [#7 통합 검증·최종 취합](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
-| 김동현 · 웹 | [#2 Spring 첫 화면과 공통 메뉴](https://github.com/Saewoong0106/claw-gacha-inventory/issues/2) | [#5 기본 정보·재고 관리 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5) | [#9 플레이기록](https://github.com/Saewoong0106/claw-gacha-inventory/issues/9), [#10 운영 현황·분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/10), [#7 웹 검증 결과](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
-| 박경민 · DB 연동 | [#3 검색 9종의 조건과 결과 열](https://github.com/Saewoong0106/claw-gacha-inventory/issues/3) | [#8 Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/issues/8) → [#6 기본 정보·재고 JDBC](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6) | [#9 플레이기록](https://github.com/Saewoong0106/claw-gacha-inventory/issues/9), [#10 운영 현황·분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/10), [#7 연동 검증 결과](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
+| 담당 | 지금 진행할 이슈 | 출발점 |
+| --- | --- | --- |
+| 강세웅 · Oracle | [#16 기계 간 이동 프로시저와 이력 트리거](https://github.com/Saewoong0106/claw-gacha-inventory/issues/16) | [#1 스키마](https://github.com/Saewoong0106/claw-gacha-inventory/issues/1)와 [#4 플레이·재고 SQL](https://github.com/Saewoong0106/claw-gacha-inventory/issues/4)은 `main`에 병합됐습니다. |
+| 김동현 · 웹 | [#5 검색·이동 입력 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5) | 강세웅이 올린 [#14 Spring 기본 메뉴](https://github.com/Saewoong0106/claw-gacha-inventory/pull/14)의 상품·재고 관리 화면을 이어서 작업합니다. |
+| 박경민 · JDBC | [#6 동적 검색·이동 호출](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6) | 강세웅이 올린 [#15 Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/pull/15)의 JdbcTemplate과 #16의 매개변수를 사용합니다. |
 
-**작업을 넘기는 시점**
+#14와 #15는 선행 PR입니다. #14는 `main`을, #15는 #14의 브랜치를 대상으로 합니다. 병합 전에는 각 PR의 작업 브랜치를, 병합 후에는 최신 `main`을 기준으로 삼으세요. 화면과 JDBC의 요청 필드는 #5·#6에서 맞춥니다.
 
-- #1에서 강세웅이 샘플 ID와 예상 재고를, #2에서 김동현이 실행 가능한 Spring 브랜치를 공유하면 박경민이 #8에서 같은 재고를 조회합니다.
-- #3의 조회 명세로 김동현은 검색 화면을 설계할 수 있습니다. #4의 프로시저 입력·반환값은 박경민이 호출부를 구현하는 데 사용합니다.
-- #9·#10은 김동현이 웹 입력과 결과 표시를, 박경민이 실제 DB 호출과 반환값을 맡습니다. 두 사람이 같은 샘플의 화면·DB 결과를 대조하면 완료입니다.
-- #7은 세 사람 모두 담당합니다. 각자 검증 결과를 남기고 강세웅이 제출본을 취합합니다.
+세 사람이 같은 입력으로 [#7 통합 검증](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7)에 결과를 모읍니다. [#13](https://github.com/Saewoong0106/claw-gacha-inventory/pull/13)은 기존 검증표와 추가 SQL을 담은 초안입니다. [#3 분석 SQL 명세](https://github.com/Saewoong0106/claw-gacha-inventory/issues/3)는 [#10 운영 분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/10)에, [#9 플레이 입력·정정](https://github.com/Saewoong0106/claw-gacha-inventory/issues/9)은 기존 플레이 프로시저에 연결합니다.
 
 **브랜치와 PR** · 최신 `main`에서 작업 브랜치를 만듭니다(예: `feat/2-spring-menu`). PR에 관련 이슈와 실행 결과를 남깁니다. 공동 이슈에서 한 사람의 작업만 끝난 PR은 `Refs #9`처럼 연결하고, 함께 완료 기준을 확인한 마지막 PR에서 `Closes #9`를 사용하세요.
+
+## 다음 구현 목표 · 재고 검색과 기계 간 이동
+
+운영자가 어느 기계에 상품이 부족한지 검색하고, 같은 매장의 다른 기계에서 수량을 옮긴 뒤 변동 이력을 확인하는 업무를 우선 구현합니다.
+
+**현재 구현 범위** · `main`에는 Oracle 스키마와 재고 조정·플레이 처리·통계 SQL이 있습니다. [PR #14](https://github.com/Saewoong0106/claw-gacha-inventory/pull/14)의 재고 화면은 예시 표이고, [PR #15](https://github.com/Saewoong0106/claw-gacha-inventory/pull/15)는 기계ID·상품ID 한 쌍을 바인딩해 수량을 조회합니다. 아래 기능과 수치는 다음 개발의 설계 및 검증 기준입니다.
+
+| 구현할 부분 | 설계 및 완료 기준 |
+| --- | --- |
+| 재고 이동 프로시저 `SP_TRANSFER_STOCK` | 운영자가 출발 기계, 도착 기계, 상품, 이동 수량을 입력합니다. 같은 매장의 서로 다른 기계인지, 양쪽에 상품이 배치되어 있는지, 수량이 양의 정수인지 확인합니다. 두 재고 행을 기계ID 순으로 잠근 뒤 출발 재고를 다시 확인하고 차감·입고를 처리합니다. 두 기계의 최종 수량을 OUT으로 반환합니다. 어느 단계에서든 실패하면 JDBC 호출 측이 거래 전체를 롤백합니다. |
+| 재고 변동 트리거 | 기존 `TRG_PLAY_STOCK`은 성공 등록·정정·삭제 때 지급분을 차감하거나 복구합니다. 여기에 재고 테이블의 수량 변경을 감지하는 이력 트리거를 추가합니다. 이전·이후 수량과 차이, 기계·상품·시각을 기록하고, 양수→0은 ‘품절’, 0→양수는 ‘재입고’, 나머지 수량 변경은 ‘수량 변경’으로 분류합니다. 이동과 플레이가 같은 이력 규칙을 사용하며, 원래 거래가 취소되면 이력도 함께 취소됩니다. |
+| 운영자 입력 화면 | 상품·재고 관리 화면 상단에 매장·상품명·최대 재고 검색 조건을 둡니다. 결과 행에서 상품과 도착 기계를 선택한 뒤, 같은 상품이 배치된 출발 기계와 이동 수량을 입력합니다. 실행 후 양쪽 전후 수량과 최근 이력을 표시하고, 수량 부족 시 현재 보유량과 요청량을 안내합니다. |
+| JDBC 동적 검색 | `JdbcTemplate`에서 입력된 조건만 SQL에 추가합니다. 예를 들어 매장만 선택하면 `m.매장ID = ?`를 사용하고, 상품명과 최대 재고도 입력하면 `s.상품명 LIKE ?`와 `r.수량 <= ?`를 붙입니다. 값은 조건을 추가한 순서대로 바인딩합니다. 최대 재고에 입력한 0도 유효한 조건입니다. 이동 버튼은 JDBC `CallableStatement`로 프로시저를 한 번 호출합니다. |
+
+이력 트리거는 재고가 실제로 달라진 행마다 이력을 한 건 기록합니다. 기존 8개 테이블에 **재고변동이력** 테이블 1개를 추가하는 설계입니다. 단순 보충·플레이 트리거에서 사용하는 `SP_CHANGE_STOCK`은 기존 호출을 지원하고, 기간별 성공률·매출은 조회 기능으로 제공합니다. 시연에서 설명할 저장 프로시저의 중심은 두 재고를 함께 변경하는 이동 업무입니다.
+
+### 팀별 구현 순서
+
+1. **강세웅 · DB** — 이동 프로시저의 입력·OUT 수량·업무 오류를 정의하고 이력 테이블과 트리거를 구현합니다. 정상 이동, 초과 이동, 전체 롤백 때 양쪽 수량과 이력을 SQL로 검증합니다.
+2. **김동현 · 화면 / 박경민 · JDBC** — [#5 입력 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5)과 [#6 DB 연동](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6)에서 같은 입력 필드를 사용합니다. 조건 검색을 먼저 연결하고 이동 요청, 결과 재조회, 이력 표시 순으로 붙입니다.
+3. **공동 검증** — [#7 통합 검증](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7)에 화면 입력, 실행 결과, 같은 키로 SQL Developer에서 조회한 값을 함께 남깁니다.
+
+### 시연 기준 · 상품 201 (곰 인형 키링)
+
+`02_sample_data.sql`의 초기값은 기계 101에 10개, 기계 102에 4개입니다. 아래 순서로 실행하면 검색, 재고 보존, 오류 처리, 트리거 분기를 차례로 확인할 수 있습니다.
+
+| 순서 | 운영자 입력 | 기대 결과 |
+| --- | --- | --- |
+| 1 | 테스트매장과 상품명 ‘곰’으로 검색한 뒤 최대 재고 4를 추가 | 처음에는 101·102 두 행, 조건 추가 후에는 102 한 행 |
+| 2 | 101에서 102로 3개 이동 | 101은 10→7, 102는 4→7. 합계 14개 유지, 변동 이력 2건 |
+| 3 | 같은 방향으로 8개 이동 시도 | 출발 재고 7개로 부족하다는 안내. 양쪽 모두 7개, 추가 이력 0건 |
+| 4 | 101에서 102로 7개 이동 후 반대로 1개 이동 | 첫 이동 후 101은 ‘품절’(0개), 반대 이동 후 ‘재입고’(1개). 두 거래의 이력에서 상태 변화 확인 |
 
 ## 구현할 기능
 
