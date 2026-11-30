@@ -35,20 +35,17 @@ SQL Developer에서 **프로젝트 계정의 새 워크시트**로 접속하고 
 
 ### 이슈별 작업 순서
 
-회의에서 본인 이름이 있는 행을 확인하고 **첫 이슈**부터 시작하세요. 공동 이슈에는 담당자별 작업과 두 사람이 같은 데이터로 확인할 완료 기준이 있습니다.
+교수님 피드백에 따른 첫 시연은 **부족한 재고 검색 → 기계 간 이동 → 이력 확인**입니다. 기존 작업이 있는 팀원은 아래 PR과 먼저 대조해 주세요.
 
-| 담당 | 첫 이슈 · 바로 시작 | 다음 개인 작업 | 함께 연결할 기능 |
-| --- | --- | --- | --- |
-| 강세웅 · Oracle | [#1 스키마와 샘플 재고](https://github.com/Saewoong0106/claw-gacha-inventory/issues/1) | [#4 프로시저·트리거](https://github.com/Saewoong0106/claw-gacha-inventory/issues/4) | [#7 통합 검증·최종 취합](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
-| 김동현 · 웹 | [#2 Spring 첫 화면과 공통 메뉴](https://github.com/Saewoong0106/claw-gacha-inventory/issues/2) | [#5 기본 정보·재고 관리 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5) | [#9 플레이기록](https://github.com/Saewoong0106/claw-gacha-inventory/issues/9), [#10 운영 현황·분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/10), [#7 웹 검증 결과](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
-| 박경민 · DB 연동 | [#3 검색 9종의 조건과 결과 열](https://github.com/Saewoong0106/claw-gacha-inventory/issues/3) | [#8 Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/issues/8) → [#6 기본 정보·재고 JDBC](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6) | [#9 플레이기록](https://github.com/Saewoong0106/claw-gacha-inventory/issues/9), [#10 운영 현황·분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/10), [#7 연동 검증 결과](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
+| 담당 | 지금 진행할 이슈 | 출발점 |
+| --- | --- | --- |
+| 강세웅 · Oracle | [#16 기계 간 이동 프로시저와 이력 트리거](https://github.com/Saewoong0106/claw-gacha-inventory/issues/16) | [#1 스키마](https://github.com/Saewoong0106/claw-gacha-inventory/issues/1)와 [#4 플레이·재고 SQL](https://github.com/Saewoong0106/claw-gacha-inventory/issues/4)은 `main`에 병합됐습니다. |
+| 김동현 · 웹 | [#5 검색·이동 입력 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5) | 강세웅이 올린 [#14 Spring 기본 메뉴](https://github.com/Saewoong0106/claw-gacha-inventory/pull/14)의 상품·재고 관리 화면을 이어서 작업합니다. |
+| 박경민 · JDBC | [#6 동적 검색·이동 호출](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6) | 강세웅이 올린 [#15 Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/pull/15)의 JdbcTemplate과 #16의 매개변수를 사용합니다. |
 
-**작업을 넘기는 시점**
+#14와 #15는 선행 PR입니다. #14는 `main`을, #15는 #14의 브랜치를 대상으로 합니다. 병합 전에는 각 PR의 작업 브랜치를, 병합 후에는 최신 `main`을 기준으로 삼으세요. 화면과 JDBC의 요청 필드는 #5·#6에서 맞춥니다.
 
-- #1에서 강세웅이 샘플 ID와 예상 재고를, #2에서 김동현이 실행 가능한 Spring 브랜치를 공유하면 박경민이 #8에서 같은 재고를 조회합니다.
-- #3의 조회 명세로 김동현은 검색 화면을 설계할 수 있습니다. #4의 프로시저 입력·반환값은 박경민이 호출부를 구현하는 데 사용합니다.
-- #9·#10은 김동현이 웹 입력과 결과 표시를, 박경민이 실제 DB 호출과 반환값을 맡습니다. 두 사람이 같은 샘플의 화면·DB 결과를 대조하면 완료입니다.
-- #7은 세 사람 모두 담당합니다. 각자 검증 결과를 남기고 강세웅이 제출본을 취합합니다.
+세 사람이 같은 입력으로 [#7 통합 검증](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7)에 결과를 모읍니다. [#13](https://github.com/Saewoong0106/claw-gacha-inventory/pull/13)은 기존 검증표와 추가 SQL을 담은 초안입니다. [#3 분석 SQL 명세](https://github.com/Saewoong0106/claw-gacha-inventory/issues/3)는 [#10 운영 분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/10)에, [#9 플레이 입력·정정](https://github.com/Saewoong0106/claw-gacha-inventory/issues/9)은 기존 플레이 프로시저에 연결합니다.
 
 **브랜치와 PR** · 최신 `main`에서 작업 브랜치를 만듭니다(예: `feat/2-spring-menu`). PR에 관련 이슈와 실행 결과를 남깁니다. 공동 이슈에서 한 사람의 작업만 끝난 PR은 `Refs #9`처럼 연결하고, 함께 완료 기준을 확인한 마지막 PR에서 `Closes #9`를 사용하세요.
 
