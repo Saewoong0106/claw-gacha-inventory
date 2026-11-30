@@ -6,6 +6,26 @@
 
 ## 팀원 작업 안내
 
+### #2 Spring 웹 실행
+
+JDK 17과 Maven 3.6.3 이상을 사용합니다. IntelliJ IDEA에서는 저장소 루트의 `pom.xml`을 Maven 프로젝트로 열고 JDK 17을 선택합니다.
+
+저장소 루트에서 아래 명령을 실행한 뒤 [http://localhost:8080/](http://localhost:8080/)에 접속합니다. Oracle 설정 없이 예시 화면을 열 수 있습니다.
+
+```sh
+mvn spring-boot:run
+```
+
+| 메뉴 | 경로 |
+| --- | --- |
+| 운영 현황 | `/overview` |
+| 기본 정보 관리 | `/master-data` |
+| 상품·재고 관리 | `/inventory` |
+| 플레이기록 관리 | `/plays` |
+| 운영 분석 | `/analytics` |
+
+`mvn test`로 홈과 각 메뉴의 응답 및 홈의 메뉴 링크를 확인합니다.
+
 ### #1 Oracle 샘플 DB 실행
 
 SQL Developer에서 빈 프로젝트용 Oracle 스키마에 접속한 뒤 아래 파일을 각각 **스크립트 실행(F5)** 으로 실행합니다.
