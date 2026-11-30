@@ -1,0 +1,30 @@
+name: Oracle 재고 SQL 검증
+on:
+  pull_request:
+    paths:
+      - 'sql/**'
+      - '.github/workflows/oracle-sql.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      oracle:
+        image: gvenzl/oracle-free:23-slim-faststart
+        env:
+          ORACLE_PASSWORD: ciOracleOnly
+          APP_USER: claw_gacha
+          APP_USER_PASSWORD: ciAppOnly
+        options: >-
+          --health-cmd healthcheck.sh --health-interval 10s
+          --health-timeout 5s --health-retries 24
+    steps:
+      - uses: actions/checkout@v4
+      - name: 샘플 설치 및 재고 검증
+        env:
+          ORACLE_CONTAINER: ${{ job.services.oracle.id }}
+        run: |
+          cat sql/[0-9][0-9]_*.sql | docker exec -i -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 "$ORACLE_CONTAINER" \
+            sqlplus -L -S 'claw_gacha/ciAppOnly@//localhost:1521/FREEPDB1'
