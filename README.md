@@ -12,7 +12,7 @@ SQL Developer에서 빈 프로젝트용 Oracle 스키마에 접속한 뒤 아래
 
 1. [01_schema.sql](sql/01_schema.sql) — 지난 학기 보고서 8.1의 테이블 8개와 제약조건을 생성합니다. 이번 설계의 정수 재고 조건과 플레이 기록ID 발급용 `SEQ_PLAY_ID`를 포함합니다.
 2. [02_sample_data.sql](sql/02_sample_data.sql) — 매장 한 곳에 기계 두 대와 상품 두 종류를 배치하고 실패 기록 한 건을 입력합니다. 1·2번은 초기 구성 시 한 번씩 실행합니다.
-3. [03_verify.sql](sql/03_verify.sql) — 재고와 플레이기록을 조회합니다. 박경민의 JDBC 연결 확인에는 **기계ID 101, 상품ID 201**을 사용합니다. 첫 쿼리에서 수량 **10**인 한 행이 나오면 됩니다.
+3. [03_verify.sql](sql/03_verify.sql) — 재고와 플레이기록을 조회합니다. 김동현의 JDBC 연결 확인에는 **기계ID 101, 상품ID 201**을 사용합니다. 첫 쿼리에서 수량 **10**인 한 행이 나오면 됩니다.
 
 | 기계ID | 상품ID 201 | 상품ID 202 |
 | --- | ---: | ---: |
@@ -40,8 +40,8 @@ SQL Developer에서 **프로젝트 계정의 새 워크시트**로 접속하고 
 | 담당 | 지금 진행할 이슈 | 출발점 |
 | --- | --- | --- |
 | 강세웅 · Oracle | [#16 기계 간 이동 프로시저와 이력 트리거](https://github.com/Saewoong0106/claw-gacha-inventory/issues/16) | [#1 스키마](https://github.com/Saewoong0106/claw-gacha-inventory/issues/1)와 [#4 플레이·재고 SQL](https://github.com/Saewoong0106/claw-gacha-inventory/issues/4)은 `main`에 병합됐습니다. |
-| 김동현 · 웹 | [#5 검색·이동 입력 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5) | 강세웅이 올린 [#14 Spring 기본 메뉴](https://github.com/Saewoong0106/claw-gacha-inventory/pull/14)의 상품·재고 관리 화면을 이어서 작업합니다. |
-| 박경민 · JDBC | [#6 동적 검색·이동 호출](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6) | 강세웅이 올린 [#15 Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/pull/15)의 JdbcTemplate과 #16의 매개변수를 사용합니다. |
+| 박경민 · Spring 웹 화면·Controller | [#5 기본 정보 관리·재고 입력 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5) | 강세웅이 올린 [#14 Spring 기본 메뉴](https://github.com/Saewoong0106/claw-gacha-inventory/pull/14)의 상품·재고 관리 화면을 이어서 작업합니다. |
+| 김동현 · JDBC·동적 SQL | [#6 재고 동적 SQL·프로시저 연동](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6) | 강세웅이 올린 [#15 Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/pull/15)의 JdbcTemplate과 #16의 매개변수를 사용합니다. |
 
 #14와 #15는 선행 PR입니다. #14는 `main`을, #15는 #14의 브랜치를 대상으로 합니다. 병합 전에는 각 PR의 작업 브랜치를, 병합 후에는 최신 `main`을 기준으로 삼으세요. 화면과 JDBC의 요청 필드는 #5·#6에서 맞춥니다.
 
@@ -67,7 +67,7 @@ SQL Developer에서 **프로젝트 계정의 새 워크시트**로 접속하고 
 ### 팀별 구현 순서
 
 1. **강세웅 · DB** — 이동 프로시저의 입력·OUT 수량·업무 오류를 정의하고 이력 테이블과 트리거를 구현합니다. 정상 이동, 초과 이동, 전체 롤백 때 양쪽 수량과 이력을 SQL로 검증합니다.
-2. **김동현 · 화면 / 박경민 · JDBC** — [#5 입력 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5)과 [#6 DB 연동](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6)에서 같은 입력 필드를 사용합니다. 조건 검색을 먼저 연결하고 이동 요청, 결과 재조회, 이력 표시 순으로 붙입니다.
+2. **박경민 · Spring 화면 / 김동현 · JDBC** — [#5 입력 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5)과 [#6 DB 연동](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6)에서 같은 입력 필드를 사용합니다. 조건 검색을 먼저 연결하고 이동 요청, 결과 재조회, 이력 표시 순으로 붙입니다.
 3. **공동 검증** — [#7 통합 검증](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7)에 화면 입력, 실행 결과, 같은 키로 SQL Developer에서 조회한 값을 함께 남깁니다.
 
 ### 시연 기준 · 상품 201 (곰 인형 키링)
@@ -113,7 +113,7 @@ Java와 Spring Framework로 웹 프로그램을 구성하고 HTML·CSS·JavaScri
 | 담당 | 계획서상 역할 |
 | --- | --- |
 | 강세웅 · 팀장 | Oracle DB 구성, 저장 프로시저·트리거 구현 및 검증, 일정 관리 |
-| 김동현 | Spring 웹 화면 구성과 사용자 요청 처리 |
-| 박경민 | JDBC 연동, 검색 및 통계 기능 구현 |
+| 박경민 | Spring 웹 화면 구성과 Controller 구현 |
+| 김동현 | JDBC 연동, 동적 SQL, 배치 및 통계 분석 |
 
 설계 검토, 통합 테스트, 최종 보고서 작성은 팀이 함께 진행합니다.
