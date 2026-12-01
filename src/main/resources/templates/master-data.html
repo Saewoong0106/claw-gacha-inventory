@@ -5,14 +5,153 @@
 <header th:replace="~{layout :: header('master-data')}"></header>
 <main class="shell page">
     <h1>기본 정보 관리</h1>
-    <p class="sample">예시 · 관리 항목</p>
-    <ul class="categories">
-        <li>공급업체</li>
-        <li>담당자·연락처</li>
-        <li>매장</li>
-        <li>기계</li>
-        <li>상품</li>
-    </ul>
+    <p class="sample">예시 데이터입니다. Oracle 연결 전에는 입력값만 확인할 수 있으며 등록·수정 내용은 저장되지 않습니다.</p>
+    <nav class="master-sections" aria-label="기본 정보 관리 항목">
+        <a th:each="item : ${sections}" th:href="@{/master-data(section=${item.key})}"
+           th:attr="aria-current=${item == section ? 'page' : null}" th:text="${item.label}"></a>
+    </nav>
+
+    <section aria-labelledby="master-list-title">
+        <h2 id="master-list-title" th:text="${section.label + ' 목록'}"></h2>
+        <div class="table-panel">
+            <table aria-labelledby="master-list-title">
+                <thead>
+                <tr>
+                    <th th:each="column : ${section.columns}" scope="col" th:text="${column}"></th>
+                    <th scope="col">작업</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${rows}">
+                    <td th:each="cell : ${row.cells}" th:text="${cell}"></td>
+                    <td><a th:href="@{/master-data(section=${section.key},edit=${row.key})} + '#master-form'">수정</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="master-form" class="master-panel" aria-labelledby="master-form-title">
+        <div class="master-form-header">
+            <h2 id="master-form-title" th:text="${formTitle}"></h2>
+            <a th:if="${edit != null}" th:href="@{/master-data(section=${section.key})} + '#master-form'">등록 입력으로 돌아가기</a>
+        </div>
+        <p th:if="${checked}" role="status" class="master-feedback">입력값 검증을 통과했습니다. 데이터는 저장되지 않았습니다.</p>
+        <form method="post" th:action="@{/master-data} + '#master-form'" th:object="${masterDataForm}">
+            <input type="hidden" name="section" th:value="${section.key}">
+            <input th:if="${edit != null}" type="hidden" name="edit" th:value="${edit}">
+            <p th:if="${#fields.hasAnyErrors()}" role="alert" class="master-field-error">입력 항목의 오류를 확인하세요.</p>
+            <div class="master-fields">
+                <div th:if="${section.key != 'contact'}">
+                    <label for="name" th:text="${section.nameLabel}"></label>
+                    <input type="text" id="name" name="name" th:value="${masterDataForm.name}" th:maxlength="${section.nameLength}" required>
+                    <p class="master-field-error" th:errors="*{name}"></p>
+                </div>
+                <div th:if="${section.key == 'supplier' or section.key == 'contact'}">
+                    <label for="phone">연락처</label>
+                    <input type="tel" id="phone" name="phone" th:value="${masterDataForm.phone}"
+                           th:maxlength="${section.key == 'supplier' ? 30 : 20}" required>
+                    <p class="master-field-error" th:errors="*{phone}"></p>
+                </div>
+                <div th:if="${section.key == 'supplier' or section.key == 'store'}">
+                    <label for="address" th:text="${section.key == 'store' ? '상세주소' : '주소'}"></label>
+                    <input type="text" id="address" name="address" th:value="${masterDataForm.address}"
+                           th:maxlength="${section.key == 'store' ? 100 : 200}" required>
+                    <p class="master-field-error" th:errors="*{address}"></p>
+                </div>
+                <div th:if="${section.key == 'store'}">
+                    <label for="region">지역명</label>
+                    <input type="text" id="region" name="region" th:value="${masterDataForm.region}" maxlength="20" required>
+                    <p class="master-field-error" th:errors="*{region}"></p>
+                </div>
+                <div th:if="${section.key == 'store'}">
+                    <label for="opensAt">오픈시간 (HH:mm)</label>
+                    <input type="text" id="opensAt" name="opensAt" th:value="${masterDataForm.opensAt}"
+                           maxlength="5" placeholder="10:00" required>
+                    <p class="master-field-error" th:errors="*{opensAt}"></p>
+                </div>
+                <div th:if="${section.key == 'store'}">
+                    <label for="closesAt">마감시간 (HH:mm)</label>
+                    <input type="text" id="closesAt" name="closesAt" th:value="${masterDataForm.closesAt}"
+                           maxlength="5" placeholder="22:00" required>
+                    <p class="master-field-error" th:errors="*{closesAt}"></p>
+                </div>
+                <div th:if="${section.key == 'contact' or section.key == 'store'}">
+                    <label for="managerId">담당자</label>
+                    <select th:field="*{managerId}" required>
+                        <option value="">담당자 선택</option>
+                        <option th:each="option : ${managerOptions}" th:value="${option.id}" th:text="${option.label}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{managerId}"></p>
+                </div>
+                <th:block th:if="${section.key == 'machine'}">
+                    <div>
+                        <label for="storeId">매장</label>
+                        <select th:field="*{storeId}" required>
+                            <option value="">매장 선택</option>
+                            <option th:each="option : ${storeOptions}" th:value="${option.id}" th:text="${option.label}"></option>
+                        </select>
+                        <p class="master-field-error" th:errors="*{storeId}"></p>
+                    </div>
+                    <div>
+                        <label for="machineType">기계 종류</label>
+                        <select th:field="*{machineType}" required>
+                            <option value="">기계 종류 선택</option>
+                            <option th:each="type : ${machineTypes}" th:value="${type}" th:text="${type}"></option>
+                        </select>
+                        <p class="master-field-error" th:errors="*{machineType}"></p>
+                    </div>
+                    <div>
+                        <label for="price">이용가격 (원)</label>
+                        <input type="text" id="price" name="price" th:value="${masterDataForm.price}"
+                               inputmode="numeric" maxlength="10" required>
+                        <p class="master-field-error" th:errors="*{price}"></p>
+                    </div>
+                    <div>
+                        <label for="status">기계 상태</label>
+                        <select th:field="*{status}" required>
+                            <option value="">상태 선택</option>
+                            <option th:each="item : ${machineStatuses}" th:value="${item}" th:text="${item}"></option>
+                        </select>
+                        <p class="master-field-error" th:errors="*{status}"></p>
+                    </div>
+                    <div>
+                        <label for="targetWinRate">목표성공률 (%)</label>
+                        <input type="text" id="targetWinRate" name="targetWinRate" th:value="${masterDataForm.targetWinRate}" inputmode="decimal"
+                               th:disabled="${masterDataForm.machineType != '인형뽑기'}" th:required="${masterDataForm.machineType == '인형뽑기'}"
+                               aria-describedby="target-rate-hint">
+                        <p id="target-rate-hint" class="sample master-hint">인형뽑기만 0~100을 입력합니다. 소수 둘째 자리까지 입력할 수 있습니다.</p>
+                        <p class="master-field-error" th:errors="*{targetWinRate}"></p>
+                    </div>
+                </th:block>
+                <th:block th:if="${section.key == 'product'}">
+                    <div>
+                        <label for="productType">상품 종류</label>
+                        <input type="text" id="productType" name="productType" th:value="${masterDataForm.productType}" maxlength="50" required>
+                        <p class="master-field-error" th:errors="*{productType}"></p>
+                    </div>
+                    <div>
+                        <label for="supplierId">공급업체</label>
+                        <select th:field="*{supplierId}" required>
+                            <option value="">공급업체 선택</option>
+                            <option th:each="option : ${supplierOptions}" th:value="${option.id}" th:text="${option.label}"></option>
+                        </select>
+                        <p class="master-field-error" th:errors="*{supplierId}"></p>
+                    </div>
+                </th:block>
+            </div>
+            <button class="master-submit" type="submit">입력값 확인</button>
+        </form>
+    </section>
 </main>
+<script th:if="${section.key == 'machine'}">
+    const machineType = document.getElementById('machineType');
+    const targetWinRate = document.getElementById('targetWinRate');
+    machineType.addEventListener('change', function () {
+        const isClawMachine = machineType.value === '인형뽑기';
+        targetWinRate.disabled = !isClawMachine;
+        targetWinRate.required = isClawMachine;
+    });
+</script>
 </body>
 </html>
