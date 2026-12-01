@@ -25,8 +25,8 @@ class OperationsControllerTest {
         "/overview, 운영 현황",
         "/master-data, 기본 정보 관리",
         "/inventory, 상품·재고 관리",
-        "/plays, 플레이기록 관리",
-        "/analytics, 운영 분석"
+        "/plays, 플레이·정정 관리",
+        "/analytics, 운영·확률 분석"
     })
     void rendersPageWithoutDatabase(String path, String heading) throws Exception {
         mvc.perform(get(path))
