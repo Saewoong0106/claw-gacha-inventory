@@ -2,118 +2,49 @@
 
 동의대학교 컴퓨터공학과 · 2026학년도 2학기 데이터베이스프로그래밍 6조
 
-매장 운영자가 웹에서 플레이 결과를 입력하면 어떤 기계에서 어떤 상품이 몇 개 나갔는지 추적할 수 있도록 하는 프로젝트입니다. 인형뽑기는 플레이기록으로 실제 성공률을 계산하고, 가챠는 상품별 배출 건수와 남은 재고를 확인합니다.
+품목별 안전재고와 당첨 소진량을 바탕으로 보충 계획을 만들고, 인형뽑기 기계의 목표성공률과 실측 성공률을 비교하여 점검 대상을 찾습니다. 가챠는 상품별 배출 건수와 재고를 관리합니다.
+
+## Oracle 설치 및 검증
+
+프로젝트용 Oracle 계정에 `CREATE SESSION`, `CREATE TABLE`, `CREATE SEQUENCE`, `CREATE PROCEDURE`, `CREATE TRIGGER` 권한과 테이블스페이스 할당량이 필요합니다. SQL Developer에서 스크립트 파일을 열어 **스크립트 실행(F5)** 으로 실행하거나, SQL*Plus/SQLcl에서 파일 경로를 지정해 실행합니다. `@@`는 같은 디렉터리의 SQL을 참조합니다.
+
+| 순서 | 실행할 파일 | 결과 |
+| --- | --- | --- |
+| 1 | [01_schema.sql](sql/01_schema.sql) | 빈 스키마에 12개 테이블, 제약조건, 시퀀스와 인덱스를 생성합니다. |
+| 2 | [04_procedures.sql](sql/04_procedures.sql) | 복합 저장 프로시저 4종을 컴파일합니다. |
+| 3 | [05_triggers.sql](sql/05_triggers.sql) | 트리거 3종을 설치하고 프로시저를 포함한 객체 7개의 유효 상태를 검사합니다. |
+| 4 | [02_sample_data.sql](sql/02_sample_data.sql) | 샘플 매장·기계·배치·플레이기록을 한 번 입력합니다. |
+| 5 | [03_verify.sql](sql/03_verify.sql), [06_verify_procedures.sql](sql/06_verify_procedures.sql) | 샘플 조회와 PL/SQL 정상·실패 경로를 검사합니다. 검증의 DML은 롤백되며 시퀀스에는 번호 간격이 생길 수 있습니다. |
+
+원래 병합된 [#11](https://github.com/Saewoong0106/claw-gacha-inventory/pull/11)·[#12](https://github.com/Saewoong0106/claw-gacha-inventory/pull/12)를 설치한 스키마는 앱을 중지하고 백업한 뒤 [07_upgrade.sql](sql/07_upgrade.sql)을 한 번 실행합니다. 기존 인형뽑기의 초기 목표성공률을 입력하고 적용 후 기계별 목표값을 확인합니다. 기존 기록과 재고를 보존하고, 재고상태이력은 업그레이드 이후 수량 변경부터 기록합니다. 기존 데이터가 있는 스키마에서 검증용 샘플을 사용하려면 별도의 테스트 계정에 초기 설치를 실행합니다.
+
+| JDBC 연결 확인용 기계ID | 상품ID 201 | 상품ID 202 |
+| --- | ---: | ---: |
+| 101 | 10개 | 0개 |
+| 102 | 4개 | 미배치 |
+
+## DB 호출 규격
+
+단건 신규 플레이는 `SEQ_PLAY_ID.NEXTVAL`과 바인딩 INSERT로 등록합니다. 실패도 시도한 배치 상품을 기록합니다. `TRG_PLAY_STOCK`은 성공 등록·정정·삭제의 지급 수량을 반영합니다. `TRG_STOCK_STATE`는 갱신 일시와 초기입고·품절·재입고를 기록하며, 재입고를 직전 미해소 품절과 연결합니다. `TRG_MACHINE_AUTO_STATUS`는 문장 종료 후 기계 총재고를 계산해 점검 전환·운영 복구를 처리합니다.
+
+| 저장 프로시저 | IN 순서 | OUT 순서 |
+| --- | --- | --- |
+| `SP_GENERATE_RESTOCK_REQ` | 매장ID, 분석일수, 목표운영일수 | 생성 요청 수, 보충 품목 수 |
+| `SP_APPLY_STOCK_BATCH` | 요청ID | 반영 품목 수, 기계 현재상태 |
+| `SP_CORRECT_PLAY` | 기록ID, 조회버전, 새결과상태, 새상품ID, 사유 | 정정ID, 갱신 버전 |
+| `SP_DIAGNOSE_WIN_RATE` | 매장ID, 분석일수, 최소플레이수, 허용편차(%p), 자동점검여부(Y/N) | 진단 기계 수, 이상 기계 수, 점검 전환 수 |
+
+ID·수량·건수·편차는 `NUMBER`이며 상태·사유·Y/N은 `VARCHAR2`입니다. 분석은 실행 시각부터 지정 일수만큼 거슬러 올라간 기간을 사용합니다. 재고 부족은 `ORA-20001`, 버전 충돌은 `ORA-20002`, 확정 요청 재호출은 `ORA-20003`, 잘못된 입력은 `ORA-20004`, 대상 없음은 `ORA-20005`, 미배치는 `ORA-20006`, 고장 기계 등록은 `ORA-20007`입니다. JDBC는 성공 후 커밋하고 오류 시 롤백합니다.
+
+JDBC에서 수동 초안 생성 시 기계 행을 잠그고, 초안의 상세를 편집하기 전에는 요청 행을 잠근 뒤 ‘작성중’을 확인합니다. 확정 프로시저는 같은 요청 행과 대상 기계·재고를 잠급니다. 출고와 입고는 플레이 트리거 또는 일괄 확정에서 처리합니다. 운영 통계에서 실제 성공률은 성공 수 ÷ 플레이 수 × 100이며, 편차는 실제 성공률 − 목표성공률입니다.
 
 ## 팀원 작업 안내
 
-### #1 Oracle 샘플 DB 실행
-
-SQL Developer에서 빈 프로젝트용 Oracle 스키마에 접속한 뒤 아래 파일을 각각 **스크립트 실행(F5)** 으로 실행합니다.
-
-1. [01_schema.sql](sql/01_schema.sql) — 지난 학기 보고서 8.1의 테이블 8개와 제약조건을 생성합니다. 이번 설계의 정수 재고 조건과 플레이 기록ID 발급용 `SEQ_PLAY_ID`를 포함합니다.
-2. [02_sample_data.sql](sql/02_sample_data.sql) — 매장 한 곳에 기계 두 대와 상품 두 종류를 배치하고 실패 기록 한 건을 입력합니다. 1·2번은 초기 구성 시 한 번씩 실행합니다.
-3. [03_verify.sql](sql/03_verify.sql) — 재고와 플레이기록을 조회합니다. 박경민의 JDBC 연결 확인에는 **기계ID 101, 상품ID 201**을 사용합니다. 첫 쿼리에서 수량 **10**인 한 행이 나오면 됩니다.
-
-| 기계ID | 상품ID 201 | 상품ID 202 |
-| --- | ---: | ---: |
-| 101 | 10개 | 0개 |
-| 102 | 4개 | 미배치(조회 결과 0행) |
-
-### #4 프로시저·트리거 설치와 검증
-
-#1을 실행한 프로젝트 스키마에서 작업합니다. 계정에 `CREATE PROCEDURE`와 `CREATE TRIGGER` 권한이 필요합니다. 최초 설정 때 접속·테이블·시퀀스 권한만 부여했다면 관리자가 XEPDB1에서 `GRANT CREATE PROCEDURE, CREATE TRIGGER TO CLAW_GACHA;`를 한 번 실행합니다.
-
-SQL Developer에서 **프로젝트 계정의 새 워크시트**로 접속하고 아래 파일을 순서대로 각각 F5로 실행합니다.
-
-| 파일 | 실행 후 확인할 내용 |
+| 담당 | 관련 작업 |
 | --- | --- |
-| [04_change_stock.sql](sql/04_change_stock.sql) | 재고를 조정하고 변경 후 수량을 반환하는 `SP_CHANGE_STOCK`이 컴파일됩니다. |
-| [05_play_and_stats.sql](sql/05_play_and_stats.sql) | 플레이 등록·통계 프로시저 2개와 재고 차감·복구·갱신 일시 트리거 2개가 컴파일됩니다. |
-| [06_verify_procedures.sql](sql/06_verify_procedures.sql) | 출력에 `PASS` 세 줄이 표시됩니다. 차감 실패, 정정·삭제, 성공률과 매출을 검증하고 테스트 변경분을 되돌립니다. |
+| 강세웅 · Oracle | [#16 스키마·저장 프로시저·트리거](https://github.com/Saewoong0106/claw-gacha-inventory/issues/16) |
+| 박경민 · Spring GUI·Controller | [#2 메뉴](https://github.com/Saewoong0106/claw-gacha-inventory/issues/2), [#5 재고 입력 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5), 공동 [#9 플레이 정정](https://github.com/Saewoong0106/claw-gacha-inventory/issues/9)·[#10 확률 분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/10) |
+| 김동현 · JDBC·동적 SQL·배치 | [#8 Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/issues/8), [#6 재고 연동](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6), [#3 M1~M9 분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/3), 공동 #9·#10 |
+| 공동 | [#7 검증 계획 11개 실행](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
 
-검증에는 #1의 기계 101·102, 상품 201·202와 기계 101의 플레이기록이 없는 2026-11-02를 사용합니다. 성공 2회와 실패 8회를 등록하면 기계 101·상품 201은 10개에서 8개가 되고, 성공률은 20%, 매출은 10,000원입니다. 검증 후 수량은 다시 10개가 됩니다. 기록ID 시퀀스에는 사용한 번호만큼 간격이 생길 수 있습니다. JDBC 매개변수와 오류 코드는 [이슈 #4](https://github.com/Saewoong0106/claw-gacha-inventory/issues/4)에 있습니다.
-
-### 이슈별 작업 순서
-
-교수님 피드백에 따른 첫 시연은 **부족한 재고 검색 → 기계 간 이동 → 이력 확인**입니다. 기존 작업이 있는 팀원은 아래 PR과 먼저 대조해 주세요.
-
-| 담당 | 지금 진행할 이슈 | 출발점 |
-| --- | --- | --- |
-| 강세웅 · Oracle | [#16 기계 간 이동 프로시저와 이력 트리거](https://github.com/Saewoong0106/claw-gacha-inventory/issues/16) | [#1 스키마](https://github.com/Saewoong0106/claw-gacha-inventory/issues/1)와 [#4 플레이·재고 SQL](https://github.com/Saewoong0106/claw-gacha-inventory/issues/4)은 `main`에 병합됐습니다. |
-| 김동현 · 웹 | [#5 검색·이동 입력 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5) | 강세웅이 올린 [#14 Spring 기본 메뉴](https://github.com/Saewoong0106/claw-gacha-inventory/pull/14)의 상품·재고 관리 화면을 이어서 작업합니다. |
-| 박경민 · JDBC | [#6 동적 검색·이동 호출](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6) | 강세웅이 올린 [#15 Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/pull/15)의 JdbcTemplate과 #16의 매개변수를 사용합니다. |
-
-#14와 #15는 선행 PR입니다. #14는 `main`을, #15는 #14의 브랜치를 대상으로 합니다. 병합 전에는 각 PR의 작업 브랜치를, 병합 후에는 최신 `main`을 기준으로 삼으세요. 화면과 JDBC의 요청 필드는 #5·#6에서 맞춥니다.
-
-세 사람이 같은 입력으로 [#7 통합 검증](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7)에 결과를 모읍니다. [#13](https://github.com/Saewoong0106/claw-gacha-inventory/pull/13)은 기존 검증표와 추가 SQL을 담은 초안입니다. [#3 분석 SQL 명세](https://github.com/Saewoong0106/claw-gacha-inventory/issues/3)는 [#10 운영 분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/10)에, [#9 플레이 입력·정정](https://github.com/Saewoong0106/claw-gacha-inventory/issues/9)은 기존 플레이 프로시저에 연결합니다.
-
-**브랜치와 PR** · 최신 `main`에서 작업 브랜치를 만듭니다(예: `feat/2-spring-menu`). PR에 관련 이슈와 실행 결과를 남깁니다. 공동 이슈에서 한 사람의 작업만 끝난 PR은 `Refs #9`처럼 연결하고, 함께 완료 기준을 확인한 마지막 PR에서 `Closes #9`를 사용하세요.
-
-## 다음 구현 목표 · 재고 검색과 기계 간 이동
-
-운영자가 어느 기계에 상품이 부족한지 검색하고, 같은 매장의 다른 기계에서 수량을 옮긴 뒤 변동 이력을 확인하는 업무를 우선 구현합니다.
-
-**현재 구현 범위** · `main`에는 Oracle 스키마와 재고 조정·플레이 처리·통계 SQL이 있습니다. [PR #14](https://github.com/Saewoong0106/claw-gacha-inventory/pull/14)의 재고 화면은 예시 표이고, [PR #15](https://github.com/Saewoong0106/claw-gacha-inventory/pull/15)는 기계ID·상품ID 한 쌍을 바인딩해 수량을 조회합니다. 아래 기능과 수치는 다음 개발의 설계 및 검증 기준입니다.
-
-| 구현할 부분 | 설계 및 완료 기준 |
-| --- | --- |
-| 재고 이동 프로시저 `SP_TRANSFER_STOCK` | 운영자가 출발 기계, 도착 기계, 상품, 이동 수량을 입력합니다. 같은 매장의 서로 다른 기계인지, 양쪽에 상품이 배치되어 있는지, 수량이 양의 정수인지 확인합니다. 두 재고 행을 기계ID 순으로 잠근 뒤 출발 재고를 다시 확인하고 차감·입고를 처리합니다. 두 기계의 최종 수량을 OUT으로 반환합니다. 어느 단계에서든 실패하면 JDBC 호출 측이 거래 전체를 롤백합니다. |
-| 재고 변동 트리거 | 기존 `TRG_PLAY_STOCK`은 성공 등록·정정·삭제 때 지급분을 차감하거나 복구합니다. 여기에 재고 테이블의 수량 변경을 감지하는 이력 트리거를 추가합니다. 이전·이후 수량과 차이, 기계·상품·시각을 기록하고, 양수→0은 ‘품절’, 0→양수는 ‘재입고’, 나머지 수량 변경은 ‘수량 변경’으로 분류합니다. 이동과 플레이가 같은 이력 규칙을 사용하며, 원래 거래가 취소되면 이력도 함께 취소됩니다. |
-| 운영자 입력 화면 | 상품·재고 관리 화면 상단에 매장·상품명·최대 재고 검색 조건을 둡니다. 결과 행에서 상품과 도착 기계를 선택한 뒤, 같은 상품이 배치된 출발 기계와 이동 수량을 입력합니다. 실행 후 양쪽 전후 수량과 최근 이력을 표시하고, 수량 부족 시 현재 보유량과 요청량을 안내합니다. |
-| JDBC 동적 검색 | `JdbcTemplate`에서 입력된 조건만 SQL에 추가합니다. 예를 들어 매장만 선택하면 `m.매장ID = ?`를 사용하고, 상품명과 최대 재고도 입력하면 `s.상품명 LIKE ?`와 `r.수량 <= ?`를 붙입니다. 값은 조건을 추가한 순서대로 바인딩합니다. 최대 재고에 입력한 0도 유효한 조건입니다. 이동 버튼은 JDBC `CallableStatement`로 프로시저를 한 번 호출합니다. |
-
-이력 트리거는 재고가 실제로 달라진 행마다 이력을 한 건 기록합니다. 기존 8개 테이블에 **재고변동이력** 테이블 1개를 추가하는 설계입니다. 단순 보충·플레이 트리거에서 사용하는 `SP_CHANGE_STOCK`은 기존 호출을 지원하고, 기간별 성공률·매출은 조회 기능으로 제공합니다. 시연에서 설명할 저장 프로시저의 중심은 두 재고를 함께 변경하는 이동 업무입니다.
-
-### 팀별 구현 순서
-
-1. **강세웅 · DB** — 이동 프로시저의 입력·OUT 수량·업무 오류를 정의하고 이력 테이블과 트리거를 구현합니다. 정상 이동, 초과 이동, 전체 롤백 때 양쪽 수량과 이력을 SQL로 검증합니다.
-2. **김동현 · 화면 / 박경민 · JDBC** — [#5 입력 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5)과 [#6 DB 연동](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6)에서 같은 입력 필드를 사용합니다. 조건 검색을 먼저 연결하고 이동 요청, 결과 재조회, 이력 표시 순으로 붙입니다.
-3. **공동 검증** — [#7 통합 검증](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7)에 화면 입력, 실행 결과, 같은 키로 SQL Developer에서 조회한 값을 함께 남깁니다.
-
-### 시연 기준 · 상품 201 (곰 인형 키링)
-
-`02_sample_data.sql`의 초기값은 기계 101에 10개, 기계 102에 4개입니다. 아래 순서로 실행하면 검색, 재고 보존, 오류 처리, 트리거 분기를 차례로 확인할 수 있습니다.
-
-| 순서 | 운영자 입력 | 기대 결과 |
-| --- | --- | --- |
-| 1 | 테스트매장과 상품명 ‘곰’으로 검색한 뒤 최대 재고 4를 추가 | 처음에는 101·102 두 행, 조건 추가 후에는 102 한 행 |
-| 2 | 101에서 102로 3개 이동 | 101은 10→7, 102는 4→7. 합계 14개 유지, 변동 이력 2건 |
-| 3 | 같은 방향으로 8개 이동 시도 | 출발 재고 7개로 부족하다는 안내. 양쪽 모두 7개, 추가 이력 0건 |
-| 4 | 101에서 102로 7개 이동 후 반대로 1개 이동 | 첫 이동 후 101은 ‘품절’(0개), 반대 이동 후 ‘재입고’(1개). 두 거래의 이력에서 상태 변화 확인 |
-
-## 구현할 기능
-
-| 운영자 작업 | 처리 계획 |
-| --- | --- |
-| 매장과 기계 관리 | 공급업체, 담당자와 연락처, 매장, 기계, 상품 정보를 등록·조회·수정합니다. 기계 상태는 운영·점검·고장으로 구분합니다. |
-| 상품 배치와 재고 보충 | 기계에 상품을 배치하고 수량을 보충하거나 조정합니다. 상품명·지역·매장·기계로 배치 위치와 수량을 검색합니다. |
-| 플레이 결과 입력과 정정 | 운영 중인 기계의 상품, 성공·실패, 실제 지불금액, 플레이 일시를 기록합니다. 오입력을 수정하거나 삭제하면 재고에도 반영합니다. |
-| 운영 통계 조회 | 기간과 기계를 선택해 플레이 횟수, 성공 횟수, 실제 성공률, 매출을 조회합니다. 지역별 매출 1위 매장, 인기 기계, 재고 부족 후보 상품도 검색합니다. |
-
-## 데이터베이스 설계
-
-Oracle 테이블은 공급업체, 담당자, 담당자연락처, 매장, 기계, 상품, 재고, 플레이기록의 8개입니다. 재고의 기본키는 **(기계ID, 상품ID)** 입니다. 각 플레이기록은 이 조합을 참조하므로 같은 상품을 여러 기계에 배치해도 어느 기계의 재고가 변했는지 구분할 수 있습니다.
-
-| 데이터베이스 객체 | 역할 |
-| --- | --- |
-| `SP_RECORD_PLAY` | 기계 상태와 상품 배치를 확인한 뒤 플레이를 등록하고 기록ID를 반환합니다. |
-| `SP_CHANGE_STOCK` | 기계별 상품 재고를 보충·조정하고 변경 후 수량을 반환합니다. |
-| `SP_MACHINE_STATS` | 기간별로 기계 또는 기계·상품 조합의 이용 실적과 매출을 집계합니다. |
-| `TRG_PLAY_STOCK` | 성공 기록 한 건당 재고 한 개를 차감합니다. 기록을 정정하거나 삭제하면 이전 차감분까지 반영합니다. |
-| `TRG_STOCK_UPDATED` | 재고 등록 또는 수량 변경 시 마지막 갱신 일시를 기록합니다. |
-
-예를 들어 재고가 10개인 상품에 성공 1건을 입력하면 9개가 되고, 그 기록을 실패로 정정하면 10개로 돌아옵니다. 재고가 0개일 때 성공을 입력하면 플레이 등록과 재고 변경을 함께 취소합니다.
-
-실제 성공률은 **성공 횟수 ÷ 전체 플레이 횟수 × 100**으로 계산합니다. 조회 기간에 기록이 없으면 성공률은 ‘기록 없음’으로 표시합니다. 매출은 각 플레이 당시 실제 지불금액의 합계입니다.
-
-## 개발 환경과 역할 분담
-
-Java와 Spring Framework로 웹 프로그램을 구성하고 HTML·CSS·JavaScript로 화면을 구현할 예정입니다. Oracle DB 연동에는 JDBC와 JdbcTemplate을, 저장 프로시저 호출에는 CallableStatement를 사용합니다.
-
-| 담당 | 계획서상 역할 |
-| --- | --- |
-| 강세웅 · 팀장 | Oracle DB 구성, 저장 프로시저·트리거 구현 및 검증, 일정 관리 |
-| 김동현 | Spring 웹 화면 구성과 사용자 요청 처리 |
-| 박경민 | JDBC 연동, 검색 및 통계 기능 구현 |
-
-설계 검토, 통합 테스트, 최종 보고서 작성은 팀이 함께 진행합니다.
+Spring 메뉴와 Oracle 연결의 출발점은 각각 [PR #14](https://github.com/Saewoong0106/claw-gacha-inventory/pull/14)와 [PR #15](https://github.com/Saewoong0106/claw-gacha-inventory/pull/15)입니다. #15가 #14에 의존하므로 통합 시 브랜치 대상과 파일 충돌을 확인합니다. 화면 입력과 JDBC 결과는 #5·#6에서 먼저 맞추고, DB·JDBC·웹 결과를 #7에 모읍니다.
