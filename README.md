@@ -2,11 +2,42 @@
 
 동의대학교 컴퓨터공학과 · 2026학년도 2학기 데이터베이스프로그래밍 6조
 
-매장 운영자가 웹에서 플레이 결과를 입력하면 어떤 기계에서 어떤 상품이 몇 개 나갔는지 추적할 수 있도록 하는 프로젝트입니다. 인형뽑기는 플레이기록으로 실제 성공률을 계산하고, 가챠는 상품별 배출 건수와 남은 재고를 확인합니다.
+품목별 안전재고와 당첨 소진량을 바탕으로 보충 계획을 만들고, 인형뽑기 기계의 목표성공률과 실측 성공률을 비교하여 점검 대상을 찾습니다. 가챠는 상품별 배출 건수와 재고를 관리합니다.
+
+## 계획서 기준 기능
+
+| 웹 메뉴 | 운영자 입력과 처리 결과 |
+| --- | --- |
+| 운영 현황 | 매장과 기간을 선택해 운영·점검·고장 기계 수, 품절 품목, 최근 플레이 실적을 확인합니다. |
+| 기본 정보 관리 | 공급업체·담당자·연락처·매장·기계·상품 및 기계별 목표성공률을 관리합니다. |
+| 상품·재고 관리 | 매장·기계·상품명·최대 수량 조건으로 재고를 검색합니다. 안전재고와 최근 소진량을 바탕으로 보충 초안을 만들고, 다품목 조정 요청을 한 번에 확정합니다. 품목 하나라도 조건을 충족하지 않으면 요청 전체를 롤백합니다. |
+| 플레이·정정 | 기계·상품·성공 여부와 결제 금액을 등록합니다. 지급 결과를 정정할 때 조회한 버전이 최신인지 확인하고, 변경 전후와 사유를 기록합니다. 재고를 차감·복구하고 품절·재입고 이력을 연결합니다. |
+| 운영·확률 분석 | 기간·매장·기계 등 조건을 선택해 플레이·매출·재고 관련 지표를 조회합니다. 최소 표본을 충족한 인형뽑기의 실제 성공률과 목표성공률을 비교해 허용 편차를 벗어난 기계를 찾습니다. |
+
+### Spring과 Oracle 연동
+
+웹 입력 폼 → Spring Controller → Service → Repository(JDBC) → Oracle
+
+Controller는 입력을 검증하고, Service는 트랜잭션을 관리합니다. Repository는 바인딩한 값으로 JDBC SQL을 실행하거나 `CallableStatement`로 저장 프로시저의 IN/OUT 값을 전달합니다. 검색 조건과 집계 조건은 WHERE·HAVING에 반영하고, 정렬 항목은 허용 목록으로 제한합니다. 수정할 때는 변경된 항목만 UPDATE SET에 포함합니다. 일괄 저장에는 `JdbcTemplate.batchUpdate`를 사용합니다. 처리 결과와 오류는 화면에 전달합니다.
+
+### 구현 및 피드백 반영 상태
+
+- [PR #18](https://github.com/Saewoong0106/claw-gacha-inventory/pull/18)에서는 12개 테이블과 저장 프로시저 4개·트리거 3개를 구현했고, SQL Developer에서 Oracle 검증 9건을 통과했습니다. 추가된 테이블은 재고조정요청, 재고조정상세, 정정이력, 재고상태이력입니다.
+- **최신 교수님 피드백에 따른 수정 계획**은 저장 프로시저와 트리거를 각각 2개로 정리하는 것입니다. 다품목 재고 확정(`SP_APPLY_STOCK_BATCH`)과 플레이 정정(`SP_CORRECT_PLAY`)은 저장 프로시저에 남깁니다. 자동 보충은 JDBC 집계·초안 일괄 저장으로, 확률 진단은 JDBC 조회와 운영자 확인 후 점검 상태 변경으로 옮길 예정입니다.
+- 트리거는 플레이 변경에 따른 재고 조정(`TRG_PLAY_STOCK`)과 복합 재고 상태 처리(`TRG_STOCK_STATE`)로 정리할 예정입니다. 재고가 바뀌면 행 단위로 품절·재입고 이력을 남기고, 문장 종료 후 총재고로 기계 상태를 판단합니다. 변경 후 웹·JDBC·Oracle 연동은 [#7 통합 검증](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7)에서 확인합니다.
 
 ## 팀원 작업 안내
 
-### #2 Spring 웹 실행
+| 담당 | 관련 작업 |
+| --- | --- |
+| 강세웅 · Oracle | [#16 스키마·저장 프로시저·트리거](https://github.com/Saewoong0106/claw-gacha-inventory/issues/16) |
+| 박경민 · Spring GUI·Controller | [#2 메뉴](https://github.com/Saewoong0106/claw-gacha-inventory/issues/2), [#5 재고 입력 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5), 공동 [#9 플레이 정정](https://github.com/Saewoong0106/claw-gacha-inventory/issues/9)·[#10 확률 분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/10) |
+| 김동현 · JDBC·동적 SQL·배치 | [#8 Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/issues/8), [#6 재고 연동](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6), [#3 M1~M9 분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/3), 공동 #9·#10 |
+| 공동 | [#7 검증 계획 11개 실행](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
+
+Spring 메뉴와 Oracle 연결의 출발점은 각각 [PR #14](https://github.com/Saewoong0106/claw-gacha-inventory/pull/14)와 [PR #15](https://github.com/Saewoong0106/claw-gacha-inventory/pull/15)입니다. #15가 #14에 의존하므로 통합 시 브랜치 대상과 파일 충돌을 확인합니다. 화면 입력과 JDBC 결과는 #5·#6에서 먼저 맞추고, DB·JDBC·웹 결과를 #7에 모읍니다.
+
+## Spring 웹 실행
 
 JDK 17과 Maven 3.6.3 이상을 사용합니다. IntelliJ IDEA에서는 저장소 루트의 `pom.xml`을 Maven 프로젝트로 열고 JDK 17을 선택합니다.
 
@@ -26,13 +57,17 @@ mvn spring-boot:run
 
 `mvn test`로 홈과 각 메뉴의 응답 및 홈의 메뉴 링크를 확인합니다.
 
-### #1 Oracle 샘플 DB 실행
+## 현재 `main`의 Oracle 설치 및 검증
+
+아래는 `main`에 병합된 기존 8개 테이블 버전의 실행 순서입니다. 계획서의 12개 테이블 버전은 [PR #18의 README](https://github.com/Saewoong0106/claw-gacha-inventory/blob/feat/16-oracle-plan-db/README.md)를 확인합니다.
+
+### #1 스키마와 샘플 데이터
 
 SQL Developer에서 빈 프로젝트용 Oracle 스키마에 접속한 뒤 아래 파일을 각각 **스크립트 실행(F5)** 으로 실행합니다.
 
 1. [01_schema.sql](sql/01_schema.sql) — 지난 학기 보고서 8.1의 테이블 8개와 제약조건을 생성합니다. 이번 설계의 정수 재고 조건과 플레이 기록ID 발급용 `SEQ_PLAY_ID`를 포함합니다.
 2. [02_sample_data.sql](sql/02_sample_data.sql) — 매장 한 곳에 기계 두 대와 상품 두 종류를 배치하고 실패 기록 한 건을 입력합니다. 1·2번은 초기 구성 시 한 번씩 실행합니다.
-3. [03_verify.sql](sql/03_verify.sql) — 재고와 플레이기록을 조회합니다. 박경민의 JDBC 연결 확인에는 **기계ID 101, 상품ID 201**을 사용합니다. 첫 쿼리에서 수량 **10**인 한 행이 나오면 됩니다.
+3. [03_verify.sql](sql/03_verify.sql) — 재고와 플레이기록을 조회합니다. JDBC 연결 확인에는 **기계ID 101, 상품ID 201**을 사용합니다. 첫 쿼리에서 수량 **10**인 한 행이 나오면 됩니다.
 
 | 기계ID | 상품ID 201 | 상품ID 202 |
 | --- | ---: | ---: |
@@ -52,59 +87,3 @@ SQL Developer에서 **프로젝트 계정의 새 워크시트**로 접속하고 
 | [06_verify_procedures.sql](sql/06_verify_procedures.sql) | 출력에 `PASS` 세 줄이 표시됩니다. 차감 실패, 정정·삭제, 성공률과 매출을 검증하고 테스트 변경분을 되돌립니다. |
 
 검증에는 #1의 기계 101·102, 상품 201·202와 기계 101의 플레이기록이 없는 2026-11-02를 사용합니다. 성공 2회와 실패 8회를 등록하면 기계 101·상품 201은 10개에서 8개가 되고, 성공률은 20%, 매출은 10,000원입니다. 검증 후 수량은 다시 10개가 됩니다. 기록ID 시퀀스에는 사용한 번호만큼 간격이 생길 수 있습니다. JDBC 매개변수와 오류 코드는 [이슈 #4](https://github.com/Saewoong0106/claw-gacha-inventory/issues/4)에 있습니다.
-
-### 이슈별 작업 순서
-
-회의에서 본인 이름이 있는 행을 확인하고 **첫 이슈**부터 시작하세요. 공동 이슈에는 담당자별 작업과 두 사람이 같은 데이터로 확인할 완료 기준이 있습니다.
-
-| 담당 | 첫 이슈 · 바로 시작 | 다음 개인 작업 | 함께 연결할 기능 |
-| --- | --- | --- | --- |
-| 강세웅 · Oracle | [#1 스키마와 샘플 재고](https://github.com/Saewoong0106/claw-gacha-inventory/issues/1) | [#4 프로시저·트리거](https://github.com/Saewoong0106/claw-gacha-inventory/issues/4) | [#7 통합 검증·최종 취합](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
-| 김동현 · 웹 | [#2 Spring 첫 화면과 공통 메뉴](https://github.com/Saewoong0106/claw-gacha-inventory/issues/2) | [#5 기본 정보·재고 관리 화면](https://github.com/Saewoong0106/claw-gacha-inventory/issues/5) | [#9 플레이기록](https://github.com/Saewoong0106/claw-gacha-inventory/issues/9), [#10 운영 현황·분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/10), [#7 웹 검증 결과](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
-| 박경민 · DB 연동 | [#3 검색 9종의 조건과 결과 열](https://github.com/Saewoong0106/claw-gacha-inventory/issues/3) | [#8 Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/issues/8) → [#6 기본 정보·재고 JDBC](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6) | [#9 플레이기록](https://github.com/Saewoong0106/claw-gacha-inventory/issues/9), [#10 운영 현황·분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/10), [#7 연동 검증 결과](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
-
-**작업을 넘기는 시점**
-
-- #1에서 강세웅이 샘플 ID와 예상 재고를, #2에서 김동현이 실행 가능한 Spring 브랜치를 공유하면 박경민이 #8에서 같은 재고를 조회합니다.
-- #3의 조회 명세로 김동현은 검색 화면을 설계할 수 있습니다. #4의 프로시저 입력·반환값은 박경민이 호출부를 구현하는 데 사용합니다.
-- #9·#10은 김동현이 웹 입력과 결과 표시를, 박경민이 실제 DB 호출과 반환값을 맡습니다. 두 사람이 같은 샘플의 화면·DB 결과를 대조하면 완료입니다.
-- #7은 세 사람 모두 담당합니다. 각자 검증 결과를 남기고 강세웅이 제출본을 취합합니다.
-
-**브랜치와 PR** · 최신 `main`에서 작업 브랜치를 만듭니다(예: `feat/2-spring-menu`). PR에 관련 이슈와 실행 결과를 남깁니다. 공동 이슈에서 한 사람의 작업만 끝난 PR은 `Refs #9`처럼 연결하고, 함께 완료 기준을 확인한 마지막 PR에서 `Closes #9`를 사용하세요.
-
-## 구현할 기능
-
-| 운영자 작업 | 처리 계획 |
-| --- | --- |
-| 매장과 기계 관리 | 공급업체, 담당자와 연락처, 매장, 기계, 상품 정보를 등록·조회·수정합니다. 기계 상태는 운영·점검·고장으로 구분합니다. |
-| 상품 배치와 재고 보충 | 기계에 상품을 배치하고 수량을 보충하거나 조정합니다. 상품명·지역·매장·기계로 배치 위치와 수량을 검색합니다. |
-| 플레이 결과 입력과 정정 | 운영 중인 기계의 상품, 성공·실패, 실제 지불금액, 플레이 일시를 기록합니다. 오입력을 수정하거나 삭제하면 재고에도 반영합니다. |
-| 운영 통계 조회 | 기간과 기계를 선택해 플레이 횟수, 성공 횟수, 실제 성공률, 매출을 조회합니다. 지역별 매출 1위 매장, 인기 기계, 재고 부족 후보 상품도 검색합니다. |
-
-## 데이터베이스 설계
-
-Oracle 테이블은 공급업체, 담당자, 담당자연락처, 매장, 기계, 상품, 재고, 플레이기록의 8개입니다. 재고의 기본키는 **(기계ID, 상품ID)** 입니다. 각 플레이기록은 이 조합을 참조하므로 같은 상품을 여러 기계에 배치해도 어느 기계의 재고가 변했는지 구분할 수 있습니다.
-
-| 데이터베이스 객체 | 역할 |
-| --- | --- |
-| `SP_RECORD_PLAY` | 기계 상태와 상품 배치를 확인한 뒤 플레이를 등록하고 기록ID를 반환합니다. |
-| `SP_CHANGE_STOCK` | 기계별 상품 재고를 보충·조정하고 변경 후 수량을 반환합니다. |
-| `SP_MACHINE_STATS` | 기간별로 기계 또는 기계·상품 조합의 이용 실적과 매출을 집계합니다. |
-| `TRG_PLAY_STOCK` | 성공 기록 한 건당 재고 한 개를 차감합니다. 기록을 정정하거나 삭제하면 이전 차감분까지 반영합니다. |
-| `TRG_STOCK_UPDATED` | 재고 등록 또는 수량 변경 시 마지막 갱신 일시를 기록합니다. |
-
-예를 들어 재고가 10개인 상품에 성공 1건을 입력하면 9개가 되고, 그 기록을 실패로 정정하면 10개로 돌아옵니다. 재고가 0개일 때 성공을 입력하면 플레이 등록과 재고 변경을 함께 취소합니다.
-
-실제 성공률은 **성공 횟수 ÷ 전체 플레이 횟수 × 100**으로 계산합니다. 조회 기간에 기록이 없으면 성공률은 ‘기록 없음’으로 표시합니다. 매출은 각 플레이 당시 실제 지불금액의 합계입니다.
-
-## 개발 환경과 역할 분담
-
-Java와 Spring Framework로 웹 프로그램을 구성하고 HTML·CSS·JavaScript로 화면을 구현할 예정입니다. Oracle DB 연동에는 JDBC와 JdbcTemplate을, 저장 프로시저 호출에는 CallableStatement를 사용합니다.
-
-| 담당 | 계획서상 역할 |
-| --- | --- |
-| 강세웅 · 팀장 | Oracle DB 구성, 저장 프로시저·트리거 구현 및 검증, 일정 관리 |
-| 김동현 | Spring 웹 화면 구성과 사용자 요청 처리 |
-| 박경민 | JDBC 연동, 검색 및 통계 기능 구현 |
-
-설계 검토, 통합 테스트, 최종 보고서 작성은 팀이 함께 진행합니다.
