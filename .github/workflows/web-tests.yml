@@ -1,0 +1,43 @@
+name: Spring 웹 테스트
+
+on:
+  pull_request:
+    paths:
+      - 'pom.xml'
+      - 'src/**'
+      - '.github/workflows/web-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - run: mvn --batch-mode test
+      - name: Capture home screen
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+          mvn --batch-mode spring-boot:run > /tmp/claw-gacha-web.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 30 --retry-connrefused --retry-delay 1 -fsS http://localhost:8080/ -o /dev/null || {
+            cat /tmp/claw-gacha-web.log
+            exit 1
+          }
+          mkdir -p screenshots
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage \
+            --window-size=1280,900 --screenshot=screenshots/home.png http://localhost:8080/
+          test -s screenshots/home.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spring-home
+          path: screenshots/home.png

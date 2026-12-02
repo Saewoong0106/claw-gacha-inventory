@@ -37,6 +37,26 @@ Controller는 입력을 검증하고, Service는 트랜잭션을 관리합니다
 
 Spring 메뉴와 Oracle 연결의 출발점은 각각 [PR #14](https://github.com/Saewoong0106/claw-gacha-inventory/pull/14)와 [PR #15](https://github.com/Saewoong0106/claw-gacha-inventory/pull/15)입니다. #15가 #14에 의존하므로 통합 시 브랜치 대상과 파일 충돌을 확인합니다. 화면 입력과 JDBC 결과는 #5·#6에서 먼저 맞추고, DB·JDBC·웹 결과를 #7에 모읍니다.
 
+## Spring 웹 실행
+
+JDK 17과 Maven 3.6.3 이상을 사용합니다. IntelliJ IDEA에서는 저장소 루트의 `pom.xml`을 Maven 프로젝트로 열고 JDK 17을 선택합니다.
+
+저장소 루트에서 아래 명령을 실행한 뒤 [http://localhost:8080/](http://localhost:8080/)에 접속합니다. Oracle 설정 없이 예시 화면을 열 수 있습니다.
+
+```sh
+mvn spring-boot:run
+```
+
+| 메뉴 | 경로 |
+| --- | --- |
+| 운영 현황 | `/overview` |
+| 기본 정보 관리 | `/master-data` |
+| 상품·재고 관리 | `/inventory` |
+| 플레이기록 관리 | `/plays` |
+| 운영 분석 | `/analytics` |
+
+`mvn test`로 홈과 각 메뉴의 응답 및 홈의 메뉴 링크를 확인합니다.
+
 ## 현재 `main`의 Oracle 설치 및 검증
 
 아래는 `main`에 병합된 기존 8개 테이블 버전의 실행 순서입니다. 계획서의 12개 테이블 버전은 [PR #18의 README](https://github.com/Saewoong0106/claw-gacha-inventory/blob/feat/16-oracle-plan-db/README.md)를 확인합니다.

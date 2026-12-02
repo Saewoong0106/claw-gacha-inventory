@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('상품·재고 관리')}"></head>
+<body>
+<header th:replace="~{layout :: header('inventory')}"></header>
+<main class="shell page">
+    <h1>상품·재고 관리</h1>
+    <p class="sample">예시 · 테스트매장</p>
+    <div class="table-panel">
+        <table aria-label="기계별 재고">
+            <thead><tr><th scope="col">기계</th><th scope="col">상품</th><th scope="col">재고</th></tr></thead>
+            <tbody>
+                <tr><td>인형뽑기 A</td><td>곰 인형 키링</td><td>10개</td></tr>
+                <tr><td>인형뽑기 A</td><td>토끼 인형 키링</td><td>0개</td></tr>
+                <tr><td>가챠 B</td><td>곰 인형 키링</td><td>4개</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

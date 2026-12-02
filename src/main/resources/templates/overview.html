@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('운영 현황')}"></head>
+<body>
+<header th:replace="~{layout :: header('overview')}"></header>
+<main class="shell page">
+    <h1>운영 현황</h1>
+    <p class="sample">예시 · 테스트매장 / 인형뽑기 A / 2026-11-02</p>
+    <dl class="metrics">
+        <div><dt>이용 횟수</dt><dd>10회</dd></div>
+        <div><dt>성공률</dt><dd>20%</dd></div>
+        <div><dt>매출</dt><dd>10,000원</dd></div>
+    </dl>
+</main>
+</body>
+</html>

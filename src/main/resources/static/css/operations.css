@@ -1,0 +1,159 @@
+:root {
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    color: #172b35;
+    background: #f4f7f6;
+    line-height: 1.6;
+}
+
+body {
+    margin: 0;
+}
+
+a {
+    color: inherit;
+}
+
+a:focus-visible {
+    outline: 2px solid #178474;
+    outline-offset: 3px;
+}
+
+.shell {
+    width: min(100% - 2rem, 70rem);
+    margin-inline: auto;
+}
+
+.topbar {
+    background: #fff;
+    border-bottom: 1px solid #d9e4e2;
+}
+
+.topbar-inner,
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+}
+
+.topbar-inner {
+    min-height: 4.5rem;
+    padding-block: .5rem;
+    justify-content: space-between;
+}
+
+.brand,
+nav a,
+.menu-card {
+    text-decoration: none;
+}
+
+.brand {
+    font-size: 1.125rem;
+    font-weight: 750;
+}
+
+nav a {
+    padding: .35rem .5rem;
+    border-radius: .375rem;
+}
+
+nav a:hover,
+nav a[aria-current="page"] {
+    color: #105b50;
+    background: #e0f2ed;
+}
+
+.page {
+    padding-block: clamp(2rem, 6vw, 4rem);
+}
+
+h1 {
+    font-size: clamp(1.9rem, 4vw, 2.9rem);
+    letter-spacing: -.035em;
+    margin: 0 0 1.25rem;
+}
+
+.menu-grid,
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+}
+
+.menu-card,
+.metrics div,
+.table-panel,
+.categories li {
+    background: #fff;
+    border: 1px solid #d9e4e2;
+    border-radius: .75rem;
+}
+
+.menu-card,
+.metrics div,
+.categories li {
+    padding: 1.125rem 1.25rem;
+}
+
+.menu-card:hover {
+    border-color: #178474;
+}
+
+.menu-card strong,
+.menu-card span {
+    display: block;
+}
+
+.menu-card strong {
+    font-size: 1.15rem;
+}
+
+.menu-card span,
+.sample,
+dt {
+    color: #465e65;
+}
+
+.menu-card span {
+    margin-top: .3rem;
+}
+
+dd {
+    margin: .25rem 0 0;
+    font-size: 1.65rem;
+    font-weight: 700;
+}
+
+.categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    list-style: none;
+    padding: 0;
+}
+
+.table-panel {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    min-width: 26rem;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+th,
+td {
+    padding: .875rem 1.125rem;
+    border-bottom: 1px solid #d9e4e2;
+}
+
+th {
+    background: #ecf5f2;
+}
+
+tbody tr:last-child td {
+    border-bottom: 0;
+}
