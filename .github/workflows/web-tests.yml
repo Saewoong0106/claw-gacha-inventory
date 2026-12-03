@@ -75,9 +75,27 @@ jobs:
         env:
           ORACLE_CONTAINER: ${{ job.services.oracle.id }}
         run: |
-          {
-            cat sql/01_schema.sql sql/02_sample_data.sql
-            printf '\nEXIT SUCCESS\n'
-          } | docker exec -i -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 "$ORACLE_CONTAINER" \
-            sqlplus -L -S "${CLAW_GACHA_DB_USERNAME}/${CLAW_GACHA_DB_PASSWORD}@//localhost:1521/FREEPDB1"
+          docker exec "$ORACLE_CONTAINER" mkdir -p /tmp/claw-gacha-sql
+          docker cp sql/. "$ORACLE_CONTAINER:/tmp/claw-gacha-sql/"
+
+          docker exec -i -w /tmp/claw-gacha-sql \
+            -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 "$ORACLE_CONTAINER" \
+            sqlplus -L -S "${CLAW_GACHA_DB_USERNAME}/${CLAW_GACHA_DB_PASSWORD}@//localhost:1521/FREEPDB1" <<'SQL'
+          WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+          SET SERVEROUTPUT ON
+          @01_schema.sql
+          @02_sample_data.sql
+
+          DECLARE
+              v_table_count PLS_INTEGER;
+          BEGIN
+              SELECT COUNT(*) INTO v_table_count FROM user_tables;
+              IF v_table_count <> 12 THEN
+                  RAISE_APPLICATION_ERROR(-20991, 'Expected 12 schema tables, found ' || v_table_count);
+              END IF;
+              DBMS_OUTPUT.PUT_LINE('PASS Oracle schema contains ' || v_table_count || ' tables');
+          END;
+          /
+          EXIT SUCCESS
+          SQL
       - run: mvn --batch-mode -Dtest=OracleInventoryIntegrationTest test
