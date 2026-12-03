@@ -52,8 +52,8 @@ mvn spring-boot:run
 | 운영 현황 | `/overview` |
 | 기본 정보 관리 | `/master-data` |
 | 상품·재고 관리 | `/inventory` |
-| 플레이기록 관리 | `/plays` |
-| 운영 분석 | `/analytics` |
+| 플레이·정정 관리 | `/plays` |
+| 운영·확률 분석 | `/analytics` |
 
 `mvn test`로 홈과 각 메뉴의 응답 및 홈의 메뉴 링크를 확인합니다.
 
