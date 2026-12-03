@@ -4,6 +4,10 @@ SET SERVEROUTPUT ON
 CREATE OR REPLACE TRIGGER trg_stock_state
 FOR INSERT OR UPDATE OF 수량 ON 재고
 COMPOUND TRIGGER
+    TYPE machine_change IS RECORD (machine_id NUMBER, quantity_delta NUMBER);
+    TYPE machine_changes IS TABLE OF machine_change INDEX BY VARCHAR2(64);
+    g_changes machine_changes;
+
     BEFORE EACH ROW IS
     BEGIN
         IF INSERTING OR :NEW.수량 <> :OLD.수량 THEN
@@ -15,6 +19,8 @@ COMPOUND TRIGGER
         v_before 재고.수량%TYPE;
         v_kind 재고상태이력.구분%TYPE;
         v_stockout_id 재고상태이력.이력ID%TYPE;
+        v_key VARCHAR2(64);
+        v_change machine_change;
     BEGIN
         v_before := NVL(:OLD.수량, 0);
         IF v_before > 0 AND :NEW.수량 = 0 THEN
@@ -40,21 +46,7 @@ COMPOUND TRIGGER
                 v_before, :NEW.수량, v_stockout_id
             );
         END IF;
-    END AFTER EACH ROW;
-END trg_stock_state;
-/
 
-CREATE OR REPLACE TRIGGER trg_machine_auto_status
-FOR INSERT OR UPDATE OF 수량 ON 재고
-COMPOUND TRIGGER
-    TYPE machine_change IS RECORD (machine_id NUMBER, quantity_delta NUMBER);
-    TYPE machine_changes IS TABLE OF machine_change INDEX BY VARCHAR2(64);
-    g_changes machine_changes;
-
-    AFTER EACH ROW IS
-        v_key VARCHAR2(64);
-        v_change machine_change;
-    BEGIN
         v_key := TO_CHAR(:NEW.기계ID, 'TM9', 'NLS_NUMERIC_CHARACTERS = ''.,''');
         IF g_changes.EXISTS(v_key) THEN
             v_change := g_changes(v_key);
@@ -66,6 +58,7 @@ COMPOUND TRIGGER
         g_changes(v_key) := v_change;
     END AFTER EACH ROW;
 
+    -- 문장이 마친 뒤 최종 총재고와 순증감을 비교한다.
     AFTER STATEMENT IS
         v_key VARCHAR2(64) := g_changes.FIRST;
         v_machine_id NUMBER;
@@ -87,7 +80,7 @@ COMPOUND TRIGGER
             v_key := g_changes.NEXT(v_key);
         END LOOP;
     END AFTER STATEMENT;
-END trg_machine_auto_status;
+END trg_stock_state;
 /
 
 CREATE OR REPLACE TRIGGER trg_play_stock
@@ -159,19 +152,17 @@ BEGIN
     FOR err IN (
         SELECT name, line, position, text
           FROM user_errors
-         WHERE name IN ('SP_GENERATE_RESTOCK_REQ', 'SP_APPLY_STOCK_BATCH', 'SP_CORRECT_PLAY',
-                        'SP_DIAGNOSE_WIN_RATE', 'TRG_PLAY_STOCK', 'TRG_STOCK_STATE', 'TRG_MACHINE_AUTO_STATUS')
+         WHERE name IN ('SP_APPLY_STOCK_BATCH', 'SP_CORRECT_PLAY', 'TRG_PLAY_STOCK', 'TRG_STOCK_STATE')
          ORDER BY name, sequence
     ) LOOP
         DBMS_OUTPUT.PUT_LINE(err.name || ':' || err.line || ':' || err.position || ' ' || err.text);
     END LOOP;
     SELECT COUNT(*) INTO v_valid_count FROM user_objects
-     WHERE object_name IN ('SP_GENERATE_RESTOCK_REQ', 'SP_APPLY_STOCK_BATCH', 'SP_CORRECT_PLAY',
-                           'SP_DIAGNOSE_WIN_RATE', 'TRG_PLAY_STOCK', 'TRG_STOCK_STATE',
-                           'TRG_MACHINE_AUTO_STATUS')
+     WHERE object_name IN ('SP_APPLY_STOCK_BATCH', 'SP_CORRECT_PLAY', 'TRG_PLAY_STOCK', 'TRG_STOCK_STATE')
        AND object_type IN ('PROCEDURE', 'TRIGGER') AND status = 'VALID';
-    IF v_valid_count <> 7 THEN
+    IF v_valid_count <> 4 THEN
         RAISE_APPLICATION_ERROR(-20990, '설치할 프로시저 또는 트리거가 유효하지 않습니다. USER_ERRORS를 확인하세요.');
     END IF;
+    DBMS_OUTPUT.PUT_LINE('PASS 저장 프로시저 2개·트리거 2개 VALID');
 END;
 /

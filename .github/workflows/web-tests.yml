@@ -66,6 +66,8 @@ jobs:
           --health-retries 24
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -78,12 +80,30 @@ jobs:
           docker exec "$ORACLE_CONTAINER" mkdir -p /tmp/claw-gacha-sql
           docker cp sql/. "$ORACLE_CONTAINER:/tmp/claw-gacha-sql/"
 
+          # Reinstall the previous 4-procedure / 3-trigger scripts to exercise the upgrade.
+          legacy_ref=ed966d2228d54289e423925e4f91f8216092d8ba
+          legacy_dir="$RUNNER_TEMP/claw-gacha-legacy"
+          mkdir -p "$legacy_dir"
+          git show "$legacy_ref:sql/04_procedures.sql" > "$legacy_dir/04_procedures.sql"
+          git show "$legacy_ref:sql/05_triggers.sql" > "$legacy_dir/05_triggers.sql"
+          docker exec "$ORACLE_CONTAINER" mkdir -p /tmp/claw-gacha-legacy
+          docker cp "$legacy_dir/." "$ORACLE_CONTAINER:/tmp/claw-gacha-legacy/"
+
+          docker exec -i "$ORACLE_CONTAINER" sqlplus -L -S / as sysdba <<'SQL'
+          WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+          ALTER SESSION SET CONTAINER = FREEPDB1;
+          GRANT CREATE PROCEDURE, CREATE TRIGGER TO CLAW_GACHA;
+          EXIT SUCCESS
+          SQL
+
           docker exec -i -w /tmp/claw-gacha-sql \
             -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 "$ORACLE_CONTAINER" \
             sqlplus -L -S "${CLAW_GACHA_DB_USERNAME}/${CLAW_GACHA_DB_PASSWORD}@//localhost:1521/FREEPDB1" <<'SQL'
           WHENEVER SQLERROR EXIT FAILURE ROLLBACK
           SET SERVEROUTPUT ON
           @01_schema.sql
+          @04_procedures.sql
+          @05_triggers.sql
           @02_sample_data.sql
 
           DECLARE
@@ -96,6 +116,14 @@ jobs:
               DBMS_OUTPUT.PUT_LINE('PASS Oracle schema contains ' || v_table_count || ' tables');
           END;
           /
+          @06_verify_procedures.sql
+          PROMPT PASS Oracle fresh installation
+
+          @/tmp/claw-gacha-legacy/04_procedures.sql
+          @/tmp/claw-gacha-legacy/05_triggers.sql
+          @08_reduce_objects.sql
+          @06_verify_procedures.sql
+          PROMPT PASS Oracle upgrade from 4 procedures and 3 triggers
           EXIT SUCCESS
           SQL
       - run: mvn --batch-mode -Dtest=OracleInventoryIntegrationTest test
