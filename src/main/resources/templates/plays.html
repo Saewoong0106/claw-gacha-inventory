@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('플레이·정정 관리')}"></head>
+<body>
+<header th:replace="~{layout :: header('plays')}"></header>
+<main class="shell page">
+    <h1>플레이·정정 관리</h1>
+    <p class="sample">예시 · 플레이기록 목록</p>
+    <div class="table-panel">
+        <table aria-label="플레이기록 목록">
+            <thead><tr><th scope="col">일시</th><th scope="col">기계</th><th scope="col">상품</th><th scope="col">결과</th><th scope="col">지불금액</th></tr></thead>
+            <tbody>
+                <tr><td>2026-11-01 00:00</td><td>인형뽑기 A</td><td>곰 인형 키링</td><td>실패</td><td>1,000원</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

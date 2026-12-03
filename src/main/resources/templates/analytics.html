@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('운영·확률 분석')}"></head>
+<body>
+<header th:replace="~{layout :: header('analytics')}"></header>
+<main class="shell page">
+    <h1>운영·확률 분석</h1>
+    <p class="sample">예시 · 플레이 10회 이상 기계 / 2026-11-02</p>
+    <div class="table-panel">
+        <table aria-label="기계 이용 실적">
+            <thead><tr><th scope="col">기계</th><th scope="col">플레이</th><th scope="col">성공</th><th scope="col">성공률</th><th scope="col">매출</th></tr></thead>
+            <tbody>
+                <tr><td>인형뽑기 A</td><td>10회</td><td>2회</td><td>20%</td><td>10,000원</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

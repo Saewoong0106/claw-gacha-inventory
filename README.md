@@ -26,6 +26,26 @@ Controller는 입력을 검증하고, Service는 트랜잭션을 관리합니다
 - **최신 교수님 피드백에 따른 수정 계획**은 저장 프로시저와 트리거를 각각 2개로 정리하는 것입니다. 다품목 재고 확정(`SP_APPLY_STOCK_BATCH`)과 플레이 정정(`SP_CORRECT_PLAY`)은 저장 프로시저에 남깁니다. 자동 보충은 JDBC 집계·초안 일괄 저장으로, 확률 진단은 JDBC 조회와 운영자 확인 후 점검 상태 변경으로 옮길 예정입니다.
 - 트리거는 플레이 변경에 따른 재고 조정(`TRG_PLAY_STOCK`)과 복합 재고 상태 처리(`TRG_STOCK_STATE`)로 정리할 예정입니다. 재고가 바뀌면 행 단위로 품절·재입고 이력을 남기고, 문장 종료 후 총재고로 기계 상태를 판단합니다. 변경 후 웹·JDBC·Oracle 연동은 [#7 통합 검증](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7)에서 확인합니다.
 
+## Spring 웹 실행
+
+JDK 17과 Maven 3.6.3 이상을 사용합니다. IntelliJ IDEA에서는 저장소 루트의 `pom.xml`을 Maven 프로젝트로 열고 JDK 17을 선택합니다.
+
+저장소 루트에서 아래 명령을 실행한 뒤 [http://localhost:8080/](http://localhost:8080/)에 접속합니다. Oracle 설정 없이 예시 화면을 열 수 있습니다.
+
+```sh
+mvn spring-boot:run
+```
+
+| 메뉴 | 경로 |
+| --- | --- |
+| 운영 현황 | `/overview` |
+| 기본 정보 관리 | `/master-data` |
+| 상품·재고 관리 | `/inventory` |
+| 플레이·정정 관리 | `/plays` |
+| 운영·확률 분석 | `/analytics` |
+
+`mvn test`로 홈과 각 메뉴의 응답 및 홈의 메뉴 링크를 확인합니다.
+
 ## Oracle 설치 및 검증
 
 프로젝트용 Oracle 계정에 `CREATE SESSION`, `CREATE TABLE`, `CREATE SEQUENCE`, `CREATE PROCEDURE`, `CREATE TRIGGER` 권한과 테이블스페이스 할당량이 필요합니다. SQL Developer에서 스크립트 파일을 열어 **스크립트 실행(F5)** 으로 실행하거나, SQL*Plus/SQLcl에서 파일 경로를 지정해 실행합니다. `@@`는 같은 디렉터리의 SQL을 참조합니다.
@@ -44,6 +64,24 @@ Controller는 입력을 검증하고, Service는 트랜잭션을 관리합니다
 | --- | ---: | ---: |
 | 101 | 10개 | 0개 |
 | 102 | 4개 | 미배치 |
+
+## Spring에서 Oracle 샘플 재고 조회
+
+위 설치 순서에 따라 스키마와 샘플을 준비한 뒤 프로젝트 계정의 접속 정보를 환경 변수로 설정합니다. 아래 URL은 Oracle XE 예시입니다. SQL Developer에서 사용한 호스트·포트·서비스 이름에 맞춥니다.
+
+| 환경 변수 | 값 |
+| --- | --- |
+| `CLAW_GACHA_DB_URL` | `jdbc:oracle:thin:@//localhost:1521/XEPDB1` |
+| `CLAW_GACHA_DB_USERNAME` | 프로젝트 계정 이름(예: `CLAW_GACHA`) |
+| `CLAW_GACHA_DB_PASSWORD` | 프로젝트 계정의 비밀번호 |
+
+IntelliJ 실행 구성의 환경 변수나 터미널 세션에 값을 설정한 뒤, 저장소 루트에서 Oracle 프로필로 시작합니다.
+
+```sh
+mvn spring-boot:run -Dspring-boot.run.profiles=oracle
+```
+
+[샘플 재고 조회](http://localhost:8080/inventory/sample?machineId=101&productId=201)는 `{"machineId":101,"productId":201,"quantity":10}`을 반환합니다. `sql/03_verify.sql`의 첫 쿼리와 비교합니다. 재고가 0인 101·202는 HTTP 200에 수량 0이 반환되고, 미배치 조합 102·202는 HTTP 404가 반환됩니다. 기본 프로필로 실행하면 예시 화면을 열 수 있습니다.
 
 ## DB 호출 규격
 
@@ -69,4 +107,4 @@ JDBC에서 수동 초안 생성 시 기계 행을 잠그고, 초안의 상세를
 | 김동현 · JDBC·동적 SQL·배치 | [#8 Oracle 연결](https://github.com/Saewoong0106/claw-gacha-inventory/issues/8), [#6 재고 연동](https://github.com/Saewoong0106/claw-gacha-inventory/issues/6), [#3 M1~M9 분석](https://github.com/Saewoong0106/claw-gacha-inventory/issues/3), 공동 #9·#10 |
 | 공동 | [#7 검증 계획 11개 실행](https://github.com/Saewoong0106/claw-gacha-inventory/issues/7) |
 
-Spring 메뉴와 Oracle 연결의 출발점은 각각 [PR #14](https://github.com/Saewoong0106/claw-gacha-inventory/pull/14)와 [PR #15](https://github.com/Saewoong0106/claw-gacha-inventory/pull/15)입니다. #15가 #14에 의존하므로 통합 시 브랜치 대상과 파일 충돌을 확인합니다. 화면 입력과 JDBC 결과는 #5·#6에서 먼저 맞추고, DB·JDBC·웹 결과를 #7에 모읍니다.
+Spring 메뉴와 Oracle 연결은 각각 [PR #14](https://github.com/Saewoong0106/claw-gacha-inventory/pull/14)와 [PR #15](https://github.com/Saewoong0106/claw-gacha-inventory/pull/15)로 `main`에 병합됐습니다. 최신 메뉴명은 [PR #19](https://github.com/Saewoong0106/claw-gacha-inventory/pull/19)에 반영됐습니다. 화면 입력과 JDBC 결과는 #5·#6에서 먼저 맞추고, DB·JDBC·웹 결과를 #7에 모읍니다.
