@@ -27,3 +27,5 @@ DROP TRIGGER trg_stock_updated;
 DROP PROCEDURE sp_record_play;
 DROP PROCEDURE sp_change_stock;
 DROP PROCEDURE sp_machine_stats;
+
+@@09_character_lengths.sql

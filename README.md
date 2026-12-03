@@ -62,6 +62,8 @@ mvn spring-boot:run
 
 12개 테이블과 프로시저 4개·트리거 3개를 이미 설치한 스키마는 앱을 중지하고 백업한 뒤 [08_reduce_objects.sql](sql/08_reduce_objects.sql)을 실행합니다. 기존 테이블과 데이터를 유지하면서 프로시저와 트리거를 각각 2개로 정리합니다.
 
+기본 정보의 화면 입력 한도는 문자 수로 적용합니다. 예를 들어 담당자 이름은 `VARCHAR2(20 CHAR)`로 한글 20자를 저장할 수 있습니다. 12개 테이블과 프로시저 2개·트리거 2개를 먼저 설치한 계정에는 [09_character_lengths.sql](sql/09_character_lengths.sql)을 실행해 기존 컬럼을 같은 기준으로 맞춥니다. `07_upgrade.sql`과 `08_reduce_objects.sql`에는 이 전환이 포함돼 있습니다.
+
 | JDBC 연결 확인용 기계ID | 상품ID 201 | 상품ID 202 |
 | --- | ---: | ---: |
 | 101 | 10개 | 0개 |

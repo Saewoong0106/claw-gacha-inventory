@@ -15,16 +15,6 @@ class OperationsController {
         return "overview";
     }
 
-    @GetMapping("/master-data")
-    String masterData() {
-        return "master-data";
-    }
-
-    @GetMapping("/inventory")
-    String inventory() {
-        return "inventory";
-    }
-
     @GetMapping("/plays")
     String plays() {
         return "plays";

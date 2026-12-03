@@ -26,3 +26,5 @@ BEGIN
     drop_procedure('sp_diagnose_win_rate');
 END;
 /
+
+@@09_character_lengths.sql

@@ -83,16 +83,14 @@ h1 {
 
 .menu-card,
 .metrics div,
-.table-panel,
-.categories li {
+.table-panel {
     background: #fff;
     border: 1px solid #d9e4e2;
     border-radius: .75rem;
 }
 
 .menu-card,
-.metrics div,
-.categories li {
+.metrics div {
     padding: 1.125rem 1.25rem;
 }
 
@@ -125,14 +123,6 @@ dd {
     font-weight: 700;
 }
 
-.categories {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .75rem;
-    list-style: none;
-    padding: 0;
-}
-
 .table-panel {
     overflow-x: auto;
 }
@@ -156,4 +146,225 @@ th {
 
 tbody tr:last-child td {
     border-bottom: 0;
+}
+
+.master-sections {
+    margin-block: 1rem 1.5rem;
+}
+
+.master-sections a {
+    border: 1px solid #d9e4e2;
+    background: #fff;
+    text-decoration: none;
+}
+
+.master-panel {
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    border: 1px solid #d9e4e2;
+    border-radius: .75rem;
+    background: #fff;
+}
+
+.master-form-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.master-form-header h2 {
+    margin: 0;
+}
+
+.master-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1rem;
+}
+
+.master-fields label {
+    display: block;
+    margin-bottom: .25rem;
+    font-weight: 700;
+}
+
+.master-fields input,
+.master-fields select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: .5rem .65rem;
+    border: 1px solid #9cb2b0;
+    border-radius: .375rem;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+.master-fields input:disabled {
+    background: #f4f7f6;
+}
+
+.master-fields input:focus-visible,
+.master-fields select:focus-visible,
+.master-submit:focus-visible {
+    outline: 2px solid #178474;
+    outline-offset: 2px;
+}
+
+.master-hint,
+.master-field-error {
+    margin: .25rem 0 0;
+    font-size: .925rem;
+}
+
+.master-field-error {
+    color: #9b2c2c;
+}
+
+.master-field-error[role="alert"] {
+    margin-bottom: 1rem;
+}
+
+.master-feedback {
+    padding: .6rem .75rem;
+    border-radius: .375rem;
+    background: #e0f2ed;
+    color: #105b50;
+}
+
+.master-submit {
+    margin-top: 1.25rem;
+    padding: .5rem .875rem;
+    border: 0;
+    border-radius: .375rem;
+    background: #105b50;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.inventory-section {
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    border: 1px solid #d9e4e2;
+    border-radius: .75rem;
+    background: #fff;
+}
+
+.inventory-section > h2 {
+    margin: 0 0 .875rem;
+}
+
+.inventory-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: .75rem 1rem;
+}
+
+.inventory-fields label {
+    display: block;
+    margin-bottom: .2rem;
+    font-weight: 700;
+}
+
+.inventory-fields input[type="text"],
+.inventory-section select,
+.inventory-editor input[type="text"] {
+    box-sizing: border-box;
+    width: 100%;
+    padding: .45rem .6rem;
+    border: 1px solid #9cb2b0;
+    border-radius: .375rem;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+.inventory-fields .inventory-check {
+    align-self: center;
+    margin: 0;
+}
+
+.inventory-button {
+    margin-top: .85rem;
+    padding: .45rem .8rem;
+    border: 1px solid #105b50;
+    border-radius: .375rem;
+    background: #105b50;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.inventory-button-secondary {
+    background: #fff;
+    color: #105b50;
+}
+
+.inventory-section :is(input, select, button):focus-visible {
+    outline: 2px solid #178474;
+    outline-offset: 2px;
+}
+
+.inventory-results,
+.inventory-result {
+    margin-top: 1rem;
+}
+
+.inventory-reset {
+    margin-inline-start: .5rem;
+}
+
+.inventory-result {
+    padding-top: .5rem;
+    border-top: 1px solid #d9e4e2;
+}
+
+.inventory-totals,
+.inventory-select {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+    margin-block: .75rem;
+}
+
+.inventory-totals dd {
+    font-size: 1.15rem;
+}
+
+.inventory-select select {
+    width: auto;
+    max-width: 100%;
+}
+
+.inventory-select .inventory-button {
+    margin-top: 0;
+}
+
+.inventory-editor {
+    min-width: 48rem;
+}
+
+.inventory-editor input[name$=".delta"] {
+    min-width: 5rem;
+}
+
+.inventory-editor input[name$=".reason"] {
+    min-width: 10rem;
+}
+
+.inventory-error {
+    margin: .3rem 0 0;
+    color: #9b2c2c;
+}
+
+.inventory-feedback {
+    padding: .5rem .65rem;
+    border-radius: .375rem;
+    background: #e0f2ed;
+    color: #105b50;
 }

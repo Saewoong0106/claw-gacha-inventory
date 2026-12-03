@@ -11,6 +11,7 @@ DECLARE
     v_count NUMBER;
     v_status VARCHAR2(20);
     v_now DATE := SYSDATE;
+    v_manager_name 담당자.담당자이름%TYPE;
 
     PROCEDURE assert_true(p_condition BOOLEAN, p_message VARCHAR2) IS
     BEGIN
@@ -48,6 +49,21 @@ BEGIN
     assert_true(v_count = 12 AND stock(101, 201) = 10 AND stock(101, 202) = 0
                 AND stock(102, 201) = 4, '12개 테이블 또는 기본 샘플 수량 불일치');
     DBMS_OUTPUT.PUT_LINE('PASS 스키마 12개·샘플 수량');
+
+    SELECT COUNT(*) INTO v_count FROM user_tab_columns
+     WHERE char_used = 'C' AND (table_name, column_name, char_length) IN (
+        ('공급업체', '업체명', 50), ('공급업체', '업체연락처', 30), ('공급업체', '주소', 200),
+        ('담당자', '담당자이름', 20), ('담당자연락처', '담당자연락처', 20),
+        ('매장', '매장명', 50), ('매장', '상세주소', 100), ('매장', '지역명', 20),
+        ('기계', '기계이름', 50), ('상품', '상품명', 50), ('상품', '상품종류', 50)
+    );
+    assert_true(v_count = 11, '기본 정보 컬럼의 문자 길이 기준 불일치');
+    SAVEPOINT verify_master_data_name;
+    UPDATE 담당자 SET 담당자이름 = '가가가가가가가가가가가가가가가가가가가가' WHERE 담당자ID = 1;
+    SELECT 담당자이름 INTO v_manager_name FROM 담당자 WHERE 담당자ID = 1;
+    assert_true(LENGTH(v_manager_name) = 20, '담당자 이름 한글 20자 저장 실패');
+    ROLLBACK TO verify_master_data_name;
+    DBMS_OUTPUT.PUT_LINE('PASS 기본 정보 문자 길이·한글 20자 저장');
 
     SELECT COUNT(*) INTO v_count FROM user_objects
      WHERE (object_type = 'PROCEDURE' AND object_name IN ('SP_GENERATE_RESTOCK_REQ', 'SP_DIAGNOSE_WIN_RATE'))

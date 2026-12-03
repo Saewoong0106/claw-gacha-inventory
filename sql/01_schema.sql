@@ -4,28 +4,28 @@ WHENEVER SQLERROR EXIT FAILURE ROLLBACK
 
 CREATE TABLE 공급업체 (
     업체ID       NUMBER PRIMARY KEY,
-    업체명       VARCHAR2(50) NOT NULL UNIQUE,
-    업체연락처   VARCHAR2(30) NOT NULL,
-    주소         VARCHAR2(200) NOT NULL
+    업체명       VARCHAR2(50 CHAR) NOT NULL UNIQUE,
+    업체연락처   VARCHAR2(30 CHAR) NOT NULL,
+    주소         VARCHAR2(200 CHAR) NOT NULL
 );
 
 CREATE TABLE 담당자 (
     담당자ID     NUMBER PRIMARY KEY,
-    담당자이름   VARCHAR2(20) NOT NULL
+    담당자이름   VARCHAR2(20 CHAR) NOT NULL
 );
 
 CREATE TABLE 담당자연락처 (
     담당자ID       NUMBER REFERENCES 담당자(담당자ID) ON DELETE CASCADE,
-    담당자연락처   VARCHAR2(20) UNIQUE,
+    담당자연락처   VARCHAR2(20 CHAR) UNIQUE,
     CONSTRAINT 담당자연락처_PK
         PRIMARY KEY (담당자ID, 담당자연락처)
 );
 
 CREATE TABLE 매장 (
     매장ID     NUMBER PRIMARY KEY,
-    매장명     VARCHAR2(50) NOT NULL,
-    상세주소   VARCHAR2(100) NOT NULL UNIQUE,
-    지역명     VARCHAR2(20) NOT NULL,
+    매장명     VARCHAR2(50 CHAR) NOT NULL,
+    상세주소   VARCHAR2(100 CHAR) NOT NULL UNIQUE,
+    지역명     VARCHAR2(20 CHAR) NOT NULL,
     오픈시간   VARCHAR2(5) NOT NULL,
     마감시간   VARCHAR2(5) NOT NULL,
     담당자ID   NUMBER NOT NULL REFERENCES 담당자(담당자ID)
@@ -36,7 +36,7 @@ CREATE TABLE 기계 (
     이용가격     NUMBER(10) NOT NULL CHECK (이용가격 > 0),
     현재상태     VARCHAR2(20) DEFAULT '운영' NOT NULL
                  CHECK (현재상태 IN ('운영', '점검', '고장')),
-    기계이름     VARCHAR2(50) NOT NULL,
+    기계이름     VARCHAR2(50 CHAR) NOT NULL,
     기계종류     VARCHAR2(20) NOT NULL
                  CHECK (기계종류 IN ('인형뽑기', '가챠')),
     목표성공률   NUMBER(5,2),
@@ -47,8 +47,8 @@ CREATE TABLE 기계 (
 
 CREATE TABLE 상품 (
     상품ID     NUMBER PRIMARY KEY,
-    상품명     VARCHAR2(50) NOT NULL,
-    상품종류   VARCHAR2(50) NOT NULL,
+    상품명     VARCHAR2(50 CHAR) NOT NULL,
+    상품종류   VARCHAR2(50 CHAR) NOT NULL,
     업체ID     NUMBER NOT NULL REFERENCES 공급업체(업체ID),
     CONSTRAINT 업체별상품명_UK
         UNIQUE (업체ID, 상품명)
