@@ -1,6 +1,8 @@
 name: Spring 웹 테스트
 
 on:
+  push:
+    branches: [integration/db-stock-ui]
   pull_request:
     paths:
       - 'pom.xml'
@@ -49,35 +51,86 @@ jobs:
     env:
       CLAW_GACHA_DB_URL: jdbc:oracle:thin:@//localhost:1521/FREEPDB1
       CLAW_GACHA_DB_USERNAME: claw_gacha
-      CLAW_GACHA_DB_PASSWORD: ClawTest2026
-    services:
-      oracle:
-        image: gvenzl/oracle-free:23-slim-faststart
-        env:
-          ORACLE_PASSWORD: LocalSysTest2026
-          APP_USER: claw_gacha
-          APP_USER_PASSWORD: ClawTest2026
-        ports:
-          - 1521:1521
-        options: >-
-          --health-cmd healthcheck.sh
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 24
+      ORACLE_CONTAINER: claw-gacha-oracle
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: Load schema and sample data
-        env:
-          ORACLE_CONTAINER: ${{ job.services.oracle.id }}
+      - name: Start Oracle Free with temporary credentials
         run: |
-          {
-            cat sql/01_schema.sql sql/02_sample_data.sql
-            printf '\nEXIT SUCCESS\n'
-          } | docker exec -i -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 "$ORACLE_CONTAINER" \
-            sqlplus -L -S "${CLAW_GACHA_DB_USERNAME}/${CLAW_GACHA_DB_PASSWORD}@//localhost:1521/FREEPDB1"
-      - run: mvn --batch-mode -Dtest=OracleInventoryIntegrationTest test
+          oracle_password="A$(openssl rand -hex 15)z1"
+          app_password="A$(openssl rand -hex 15)z1"
+          printf '::add-mask::%s\n' "$oracle_password" "$app_password"
+          printf 'CLAW_GACHA_DB_PASSWORD=%s\n' "$app_password" >> "$GITHUB_ENV"
+
+          docker run --detach --name "$ORACLE_CONTAINER" --publish 127.0.0.1:1521:1521 \
+            --env ORACLE_PASSWORD="$oracle_password" --env APP_USER="$CLAW_GACHA_DB_USERNAME" \
+            --env APP_USER_PASSWORD="$app_password" --health-cmd healthcheck.sh \
+            --health-interval 10s --health-timeout 5s --health-retries 24 \
+            gvenzl/oracle-free:23-slim-faststart
+          for attempt in {1..30}; do
+            if [ "$(docker inspect --format '{{.State.Health.Status}}' "$ORACLE_CONTAINER")" = healthy ]; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo 'Oracle Free did not become healthy.' >&2
+          exit 1
+      - name: Load schema and sample data
+        run: |
+          docker exec "$ORACLE_CONTAINER" mkdir -p /tmp/claw-gacha-sql
+          docker cp sql/. "$ORACLE_CONTAINER:/tmp/claw-gacha-sql/"
+
+          # Reinstall the previous 4-procedure / 3-trigger scripts to exercise the upgrade.
+          legacy_ref=ed966d2228d54289e423925e4f91f8216092d8ba
+          legacy_dir="$RUNNER_TEMP/claw-gacha-legacy"
+          mkdir -p "$legacy_dir"
+          git show "$legacy_ref:sql/04_procedures.sql" > "$legacy_dir/04_procedures.sql"
+          git show "$legacy_ref:sql/05_triggers.sql" > "$legacy_dir/05_triggers.sql"
+          docker exec "$ORACLE_CONTAINER" mkdir -p /tmp/claw-gacha-legacy
+          docker cp "$legacy_dir/." "$ORACLE_CONTAINER:/tmp/claw-gacha-legacy/"
+
+          docker exec -i "$ORACLE_CONTAINER" sqlplus -L -S / as sysdba <<'SQL'
+          WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+          ALTER SESSION SET CONTAINER = FREEPDB1;
+          GRANT CREATE PROCEDURE, CREATE TRIGGER TO CLAW_GACHA;
+          EXIT SUCCESS
+          SQL
+
+          docker exec -i -w /tmp/claw-gacha-sql \
+            -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 "$ORACLE_CONTAINER" \
+            sqlplus -L -S "${CLAW_GACHA_DB_USERNAME}/${CLAW_GACHA_DB_PASSWORD}@//localhost:1521/FREEPDB1" <<'SQL'
+          WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+          SET SERVEROUTPUT ON
+          @01_schema.sql
+          @04_procedures.sql
+          @05_triggers.sql
+          @02_sample_data.sql
+
+          DECLARE
+              v_table_count PLS_INTEGER;
+          BEGIN
+              SELECT COUNT(*) INTO v_table_count FROM user_tables;
+              IF v_table_count <> 12 THEN
+                  RAISE_APPLICATION_ERROR(-20991, 'Expected 12 schema tables, found ' || v_table_count);
+              END IF;
+              DBMS_OUTPUT.PUT_LINE('PASS Oracle schema contains ' || v_table_count || ' tables');
+          END;
+          /
+          @06_verify_procedures.sql
+          PROMPT PASS Oracle fresh installation
+
+          ALTER TABLE 담당자 MODIFY (담당자이름 VARCHAR2(20 BYTE));
+          @/tmp/claw-gacha-legacy/04_procedures.sql
+          @/tmp/claw-gacha-legacy/05_triggers.sql
+          @08_reduce_objects.sql
+          @06_verify_procedures.sql
+          PROMPT PASS Oracle upgrade from 4 procedures and 3 triggers
+          EXIT SUCCESS
+          SQL
+      - run: mvn --batch-mode -Dtest='Oracle*IntegrationTest' test

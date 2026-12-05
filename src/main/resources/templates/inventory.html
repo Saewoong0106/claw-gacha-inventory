@@ -5,17 +5,284 @@
 <header th:replace="~{layout :: header('inventory')}"></header>
 <main class="shell page">
     <h1>상품·재고 관리</h1>
-    <p class="sample">예시 · 테스트매장</p>
-    <div class="table-panel">
-        <table aria-label="기계별 재고">
-            <thead><tr><th scope="col">기계</th><th scope="col">상품</th><th scope="col">재고</th></tr></thead>
-            <tbody>
-                <tr><td>인형뽑기 A</td><td>곰 인형 키링</td><td>10개</td></tr>
-                <tr><td>인형뽑기 A</td><td>토끼 인형 키링</td><td>0개</td></tr>
-                <tr><td>가챠 B</td><td>곰 인형 키링</td><td>4개</td></tr>
-            </tbody>
-        </table>
-    </div>
+    <p th:if="${previewMode}" class="sample">예시 데이터입니다. 이 화면에서 제출한 값은 Oracle에 저장되지 않습니다.</p>
+
+    <section class="inventory-section" aria-labelledby="inventory-search-title">
+        <h2 id="inventory-search-title">재고 검색</h2>
+        <form method="get" th:action="@{/inventory}" th:object="${search}">
+            <div class="inventory-fields">
+                <div>
+                    <label for="storeId">매장</label>
+                    <select th:field="*{storeId}">
+                        <option value="">전체 매장</option>
+                        <option th:each="store : ${stores}" th:value="${store.id}" th:text="${store.name}"></option>
+                    </select>
+                    <p class="inventory-error" th:errors="*{storeId}"></p>
+                </div>
+                <div>
+                    <label for="machineId">기계</label>
+                    <select th:field="*{machineId}">
+                        <option value="">전체 기계</option>
+                        <option th:each="machine : ${machines}" th:value="${machine.id}"
+                                th:attr="data-store=${machine.store.id}"
+                                th:disabled="${filterByStore and search.storeId != machine.store.id}"
+                                th:text="${machine.name}"></option>
+                    </select>
+                    <p class="inventory-error" th:errors="*{machineId}"></p>
+                </div>
+                <div>
+                    <label for="productName">상품명</label>
+                    <input type="text" id="productName" name="productName" th:value="${search.productName}" placeholder="상품명 일부">
+                </div>
+                <div>
+                    <label for="maxQuantity">최대 수량</label>
+                    <input type="text" id="maxQuantity" name="maxQuantity" th:value="${search.maxQuantity}"
+                           inputmode="numeric" aria-describedby="max-quantity-hint">
+                    <small class="sample" id="max-quantity-hint">공란은 제한 없음, 0은 품절만 조회합니다.</small>
+                    <p class="inventory-error" th:errors="*{maxQuantity}"></p>
+                </div>
+                <div>
+                    <label for="sort">정렬</label>
+                    <select th:field="*{sort}">
+                        <option value="quantityAsc">수량 적은 순</option>
+                        <option value="quantityDesc">수량 많은 순</option>
+                        <option value="updatedDesc">최근 갱신 순</option>
+                    </select>
+                    <p class="inventory-error" th:errors="*{sort}"></p>
+                </div>
+                <label class="inventory-check"><input type="checkbox" th:field="*{belowSafetyStock}"> 안전재고 미달만 보기</label>
+                <p class="inventory-error" th:if="${#fields.hasErrors('belowSafetyStock')}">안전재고 미달 조건을 다시 선택하세요.</p>
+            </div>
+            <button type="submit" class="inventory-button">검색</button>
+            <a class="inventory-reset" th:href="@{/inventory}">초기화</a>
+        </form>
+        <div class="table-panel inventory-results">
+            <table aria-label="재고 검색 결과">
+                <thead>
+                <tr><th scope="col">매장</th><th scope="col">기계</th><th scope="col">상품명</th><th scope="col">현재 수량</th>
+                    <th scope="col">안전재고</th><th scope="col">품절 여부</th><th scope="col">갱신 시각</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${rows}">
+                    <td th:text="${row.machine.store.name}"></td>
+                    <td th:text="${row.machine.name}"></td>
+                    <td th:text="${row.productName}"></td>
+                    <td th:text="${row.quantity}"></td>
+                    <td th:text="${row.safetyStock}"></td>
+                    <td th:text="${row.availability}"></td>
+                    <td th:text="${row.updatedAt}"></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(rows)}"><td colspan="7">표시할 재고가 없습니다.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="inventory-section" id="inventory-restock" aria-labelledby="inventory-restock-title">
+        <h2 id="inventory-restock-title">자동 보충 생성</h2>
+        <form method="post" th:action="@{/inventory/restock} + '#inventory-restock'" th:object="${restock}">
+            <th:block th:replace="~{inventory :: keepSearch}"></th:block>
+            <input th:if="${draft.draftMachineId != null}" type="hidden" name="draftMachineId" th:value="${draft.draftMachineId}">
+            <input th:if="${draft.draftRequestId != null}" type="hidden" name="draftRequestId" th:value="${draft.draftRequestId}">
+            <input type="hidden" name="draftPage" th:value="${draft.draftPage}">
+            <div class="inventory-fields">
+                <div>
+                    <label for="restockStoreId">보충 대상 매장</label>
+                    <select th:field="*{restockStoreId}" required>
+                        <option value="">매장 선택</option>
+                        <option th:each="store : ${stores}" th:value="${store.id}" th:text="${store.name}"></option>
+                    </select>
+                    <p class="inventory-error" th:errors="*{restockStoreId}"></p>
+                </div>
+                <div>
+                    <label for="analysisDays">분석일수</label>
+                    <input type="text" id="analysisDays" name="analysisDays" th:value="${restock.analysisDays}" inputmode="numeric" required>
+                    <p class="inventory-error" th:errors="*{analysisDays}"></p>
+                </div>
+                <div>
+                    <label for="targetDays">목표운영일수</label>
+                    <input type="text" id="targetDays" name="targetDays" th:value="${restock.targetDays}" inputmode="numeric" required>
+                    <p class="inventory-error" th:errors="*{targetDays}"></p>
+                </div>
+            </div>
+            <p th:each="error : ${#fields.globalErrors()}" th:text="${error}" class="inventory-error" role="alert"></p>
+            <button type="submit" class="inventory-button" th:text="${previewMode ? '자동 보충 입력 확인' : '자동 보충 초안 생성'}"></button>
+        </form>
+        <div class="inventory-result">
+            <h3>자동 보충 결과</h3>
+            <p th:if="${restockChecked}" class="inventory-feedback" role="status">입력값 검증을 통과했습니다. 보충 요청은 생성되지 않았습니다.</p>
+            <dl class="inventory-totals">
+                <div><dt>생성 요청 건수</dt><dd th:text="${restockResult == null ? '—' : restockResult.requestCount}">—</dd></div>
+                <div><dt>생성 품목 수</dt><dd th:text="${restockResult == null ? '—' : restockResult.itemCount}">—</dd></div>
+            </dl>
+            <h4>갱신된 초안 목록</h4>
+            <div class="table-panel">
+                <table aria-label="갱신된 초안 목록">
+                    <thead><tr><th scope="col">요청 ID</th><th scope="col">매장</th><th scope="col">기계</th>
+                        <th scope="col">요청 상태</th></tr></thead>
+                    <tbody>
+                    <tr th:if="${restockResult == null or #lists.isEmpty(restockResult.drafts)}">
+                        <td colspan="4">갱신된 초안이 없습니다.</td>
+                    </tr>
+                    <tr th:each="request : ${restockResult?.drafts}">
+                        <td th:text="${request.id}"></td>
+                        <td th:text="${request.machine.store.name}"></td>
+                        <td th:text="${request.machine.name}"></td>
+                        <td>작성중</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="inventory-section" id="inventory-draft" aria-labelledby="inventory-draft-title">
+        <h2 id="inventory-draft-title">수동 재고 조정 초안</h2>
+        <form method="get" class="inventory-select" th:action="@{/inventory} + '#inventory-draft'">
+            <th:block th:replace="~{inventory :: keepSearch}"></th:block>
+            <label for="draft-machine-choice">새 초안의 기계</label>
+            <select id="draft-machine-choice" name="draftMachineId" required>
+                <option value="">기계 선택</option>
+                <option th:each="machine : ${machines}" th:value="${machine.id}" th:selected="${machine.id == draft.draftMachineId}"
+                        th:text="${machine.displayName}"></option>
+            </select>
+            <button type="submit" class="inventory-button">초안 입력 열기</button>
+        </form>
+        <form method="get" class="inventory-select" th:action="@{/inventory} + '#inventory-draft'">
+            <th:block th:replace="~{inventory :: keepSearch}"></th:block>
+            <label for="saved-draft-choice" th:text="${previewMode ? '저장된 예시 초안' : '저장된 초안'}"></label>
+            <select id="saved-draft-choice" name="draftRequestId" required>
+                <option value="">초안 선택</option>
+                <option th:each="saved : ${savedDrafts}" th:value="${saved.id}" th:selected="${saved.id == draft.draftRequestId}"
+                        th:text="${saved.displayName}"></option>
+            </select>
+            <button type="submit" class="inventory-button">저장된 초안 열기</button>
+        </form>
+        <th:block th:object="${draft}">
+            <form th:if="${draftTitle != null or #fields.hasAnyErrors()}" method="post"
+                  th:action="@{/inventory/draft} + '#inventory-draft'">
+                <th:block th:replace="~{inventory :: keepSearch}"></th:block>
+                <input type="hidden" th:field="*{draftMachineId}">
+                <input type="hidden" th:field="*{draftRequestId}">
+                <input type="hidden" th:field="*{draftPage}">
+                <h3 th:if="${draftTitle != null}" th:text="${draftTitle}"></h3>
+                <p class="inventory-error" th:errors="*{draftMachineId}"></p>
+                <p class="inventory-error" th:errors="*{draftRequestId}"></p>
+                <p class="inventory-error" th:errors="*{draftPage}"></p>
+                <p class="inventory-error" role="alert" th:errors="*{lines}"></p>
+                <p class="sample" th:if="${confirmation == null}">양수는 입고, 음수는 차감입니다. 빈 신규 행은 건너뜁니다. 오른쪽 입력 열은 저장되지 않은 편집값입니다.</p>
+                <p th:if="${draftSave != null}" role="status" class="inventory-feedback"
+                   th:text="${'초안 #' + draftSave.requestId + ' · 변경 품목 ' + draftSave.changedCount + '개를 저장했습니다.'}"></p>
+                <p th:if="${changes != null}" role="status" class="inventory-feedback"
+                   th:text="${'저장 대상 ' + #lists.size(changes) + '행을 확인했습니다. 초안은 저장되지 않았습니다.'}"></p>
+                <div class="table-panel" th:if="${confirmation == null}">
+                    <table class="inventory-editor" aria-label="조정 초안 품목">
+                        <thead>
+                        <tr><th scope="col">상품</th><th scope="col">현재 수량</th><th scope="col">저장된 증감량</th>
+                            <th scope="col">저장된 사유</th><th scope="col">입력 증감량</th><th scope="col">입력 사유</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="row, line : ${draftRows}">
+                            <th scope="row">
+                                <span th:text="${row.productName}"></span>
+                                <input type="hidden" th:field="*{lines[__${line.index}__].productId}">
+                                <p class="inventory-error" th:errors="*{lines[__${line.index}__].productId}"></p>
+                            </th>
+                            <td th:text="${row.quantity}"></td>
+                            <td th:text="${row.savedDelta}"></td>
+                            <td th:text="${row.savedReason}"></td>
+                            <td>
+                                <input type="text" th:field="*{lines[__${line.index}__].delta}"
+                                       th:attr="aria-label=${row.productName + ' 증감량'}">
+                                <p class="inventory-error" th:errors="*{lines[__${line.index}__].delta}"></p>
+                            </td>
+                            <td>
+                                <input type="text" maxlength="200" th:field="*{lines[__${line.index}__].reason}"
+                                       th:attr="aria-label=${row.productName + ' 조정 사유'}">
+                                <p class="inventory-error" th:errors="*{lines[__${line.index}__].reason}"></p>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(draft.lines)}"><td colspan="6">조정할 품목이 없습니다.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <nav th:if="${confirmation == null and draftPageCount > 1}" class="inventory-select" aria-label="조정 품목 페이지">
+                    <a th:if="${draft.draftPage > 1}" rel="prev"
+                       th:href="@{/inventory(draftMachineId=${draft.draftMachineId},draftRequestId=${draft.draftRequestId},draftPage=${draft.draftPage - 1},
+                                            storeId=${search.storeId},machineId=${search.machineId},productName=${search.productName},
+                                            maxQuantity=${search.maxQuantity},belowSafetyStock=${search.belowSafetyStock},sort=${search.sort})} + '#inventory-draft'">이전 품목</a>
+                    <span th:text="${draft.draftPage + ' / ' + draftPageCount}"></span>
+                    <a th:if="${draft.draftPage < draftPageCount}" rel="next"
+                       th:href="@{/inventory(draftMachineId=${draft.draftMachineId},draftRequestId=${draft.draftRequestId},draftPage=${draft.draftPage + 1},
+                                            storeId=${search.storeId},machineId=${search.machineId},productName=${search.productName},
+                                            maxQuantity=${search.maxQuantity},belowSafetyStock=${search.belowSafetyStock},sort=${search.sort})} + '#inventory-draft'">다음 품목</a>
+                </nav>
+                <button th:if="${confirmation == null}" type="submit" class="inventory-button"
+                        th:text="${previewMode ? '저장 대상 확인' : '초안 저장'}"></button>
+                <div class="inventory-result" id="inventory-confirm">
+                    <h3>일괄 확정</h3>
+                    <p th:if="${confirmation == null}" class="sample">저장된 증감량과 사유를 기준으로 확정합니다.</p>
+                    <button th:if="${savedDraft != null}" type="submit" class="inventory-button inventory-button-secondary"
+                            th:formaction="@{/inventory/confirm} + '#inventory-confirm'"
+                            th:text="${previewMode ? '저장된 초안 확정 확인' : '저장된 초안 확정'}"></button>
+                    <p th:if="${savedDraft == null and confirmation == null}" class="sample">저장된 초안을 먼저 선택하세요.</p>
+                    <p th:if="${confirmationError}" th:text="${confirmationError}" class="inventory-error" role="alert"></p>
+                    <h4>일괄 확정 결과</h4>
+                    <dl class="inventory-totals">
+                        <div><dt>처리 건수</dt><dd th:text="${confirmation == null ? '—' : confirmation.appliedCount}">—</dd></div>
+                        <div><dt>확정 후 기계 상태</dt><dd th:text="${confirmation == null ? '—' : confirmation.machineStatus}">—</dd></div>
+                    </dl>
+                    <div class="table-panel">
+                        <table aria-label="일괄 확정 후 품목별 처리 결과">
+                            <thead><tr><th scope="col">상품</th><th scope="col">변경 전 수량</th>
+                                <th scope="col">변경 후 수량</th><th scope="col">품절·재입고 결과</th></tr></thead>
+                            <tbody>
+                            <tr th:if="${confirmation == null}"><td colspan="4">확정된 내역이 없습니다.</td></tr>
+                            <tr th:each="line : ${confirmation?.lines}">
+                                <td th:text="${line.productName}"></td>
+                                <td th:text="${line.beforeQuantity}"></td>
+                                <td th:text="${line.afterQuantity}"></td>
+                                <td th:text="${line.transition}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </form>
+        </th:block>
+    </section>
 </main>
+<th:block th:remove="all">
+    <th:block th:fragment="keepSearch">
+        <input type="hidden" name="storeId" th:value="${search.storeId}">
+        <input type="hidden" name="machineId" th:value="${search.machineId}">
+        <input type="hidden" name="productName" th:value="${search.productName}">
+        <input type="hidden" name="maxQuantity" th:value="${search.maxQuantity}">
+        <input type="hidden" name="belowSafetyStock" th:value="${search.belowSafetyStock}">
+        <input type="hidden" name="sort" th:value="${search.sort}">
+    </th:block>
+</th:block>
+<script>
+    const storeFilter = document.getElementById('storeId');
+    const machineFilter = document.getElementById('machineId');
+
+    function filterMachines(resetSelection) {
+        const storeId = storeFilter.value;
+        for (let i = 1; i < machineFilter.options.length; i++) {
+            const option = machineFilter.options[i];
+            const outsideStore = storeId !== '' && option.dataset.store !== storeId;
+            if (resetSelection && outsideStore && option.selected) {
+                machineFilter.value = '';
+            }
+            option.hidden = outsideStore;
+            option.disabled = outsideStore;
+        }
+    }
+
+    filterMachines(false);
+    storeFilter.addEventListener('change', function () {
+        filterMachines(true);
+    });
+</script>
 </body>
 </html>

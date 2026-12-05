@@ -5,12 +5,115 @@
 <header th:replace="~{layout :: header('overview')}"></header>
 <main class="shell page">
     <h1>운영 현황</h1>
-    <p class="sample">예시 · 테스트매장 / 인형뽑기 A / 2026-11-02</p>
-    <dl class="metrics">
-        <div><dt>이용 횟수</dt><dd>10회</dd></div>
-        <div><dt>성공률</dt><dd>20%</dd></div>
-        <div><dt>매출</dt><dd>10,000원</dd></div>
-    </dl>
+    <p th:if="${previewMode}" class="sample">예시 데이터로 운영 현황을 확인합니다.</p>
+    <section class="inventory-section" aria-labelledby="overview-filter-title">
+        <h2 id="overview-filter-title">조회 조건</h2>
+        <form method="get" th:action="@{/overview}" th:object="${overviewFilter}">
+            <div class="master-fields">
+                <div>
+                    <label for="storeId">매장</label>
+                    <select th:field="*{storeId}">
+                        <option value="">전체 매장</option>
+                        <option th:each="store : ${stores}" th:value="${store.id}" th:text="${store.name}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{storeId}"></p>
+                </div>
+                <div>
+                    <label for="machineType">기계 종류</label>
+                    <select th:field="*{machineType}">
+                        <option value="">전체 종류</option>
+                        <option th:each="type : ${machineTypes}" th:value="${type}" th:text="${type}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{machineType}"></p>
+                </div>
+                <div>
+                    <label for="startDate">시작일</label>
+                    <input type="date" th:field="*{startDate}">
+                    <p class="master-field-error" th:errors="*{startDate}"></p>
+                </div>
+                <div>
+                    <label for="endDate">종료일</label>
+                    <input type="date" th:field="*{endDate}">
+                    <p class="master-field-error" th:errors="*{endDate}"></p>
+                </div>
+            </div>
+            <button type="submit" class="inventory-button">조회</button>
+            <a class="inventory-reset" th:href="@{/overview}">초기화</a>
+        </form>
+    </section>
+    <th:block th:if="${report != null}">
+        <section aria-labelledby="overview-summary-title">
+            <h2 id="overview-summary-title">운영 지표</h2>
+            <dl class="metrics">
+                <div><dt>운영 기계</dt><dd th:text="${report.operatingMachines}"></dd></div>
+                <div><dt>점검 기계</dt><dd th:text="${report.inspectionMachines}"></dd></div>
+                <div><dt>고장 기계</dt><dd th:text="${report.brokenMachines}"></dd></div>
+                <div><dt>플레이</dt><dd th:text="${report.playCount + '회'}"></dd></div>
+                <div><dt>성공률</dt><dd th:text="${report.winRateText}"></dd>
+                    <small class="sample" th:text="${'성공 ' + report.successCount + '회'}"></small></div>
+                <div><dt>매출</dt><dd th:text="${report.revenueText}"></dd></div>
+            </dl>
+        </section>
+        <section class="inventory-section" aria-labelledby="overview-stock-title">
+            <h2 id="overview-stock-title">현재 재고 알림</h2>
+            <div class="table-panel">
+                <table aria-labelledby="overview-stock-title">
+                    <thead><tr><th scope="col">매장</th><th scope="col">기계</th><th scope="col">상품</th>
+                        <th scope="col">수량</th><th scope="col">안전재고</th><th scope="col">알림</th></tr></thead>
+                    <tbody>
+                    <tr th:each="item : ${report.stockAlerts}">
+                        <td th:text="${item.storeName}"></td>
+                        <td th:text="${item.machineName}"></td>
+                        <td th:text="${item.productName}"></td>
+                        <td th:text="${item.quantity}"></td>
+                        <td th:text="${item.safetyStock}"></td>
+                        <td th:text="${item.alertType}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(report.stockAlerts)}"><td colspan="6">재고 알림이 없습니다.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="inventory-section" aria-labelledby="overview-machine-title">
+            <h2 id="overview-machine-title">현재 점검·고장 기계</h2>
+            <div class="table-panel">
+                <table aria-labelledby="overview-machine-title">
+                    <thead><tr><th scope="col">매장</th><th scope="col">기계</th><th scope="col">종류</th>
+                        <th scope="col">상태</th><th scope="col">총재고</th></tr></thead>
+                    <tbody>
+                    <tr th:each="item : ${report.machineAlerts}">
+                        <td th:text="${item.storeName}"></td>
+                        <td th:text="${item.machineName}"></td>
+                        <td th:text="${item.machineType}"></td>
+                        <td th:text="${item.status}"></td>
+                        <td th:text="${item.totalStock}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(report.machineAlerts)}"><td colspan="5">점검·고장 기계가 없습니다.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="inventory-section" aria-labelledby="overview-recent-title">
+            <h2 id="overview-recent-title">최근 플레이</h2>
+            <div class="table-panel">
+                <table aria-labelledby="overview-recent-title">
+                    <thead><tr><th scope="col">일시</th><th scope="col">매장</th><th scope="col">기계</th>
+                        <th scope="col">상품</th><th scope="col">결과</th><th scope="col">결제 금액</th></tr></thead>
+                    <tbody>
+                    <tr th:each="item : ${report.recentPlays}">
+                        <td th:text="${item.playedAt}"></td>
+                        <td th:text="${item.storeName}"></td>
+                        <td th:text="${item.machineName}"></td>
+                        <td th:text="${item.productName}"></td>
+                        <td th:text="${item.resultStatus}"></td>
+                        <td th:text="${item.paidAmountText}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(report.recentPlays)}"><td colspan="6">플레이기록이 없습니다.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </th:block>
 </main>
 </body>
 </html>
