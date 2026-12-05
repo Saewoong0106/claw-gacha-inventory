@@ -15,11 +15,6 @@ class OperationsController {
         return "overview";
     }
 
-    @GetMapping("/plays")
-    String plays() {
-        return "plays";
-    }
-
     @GetMapping("/analytics")
     String analytics() {
         return "analytics";

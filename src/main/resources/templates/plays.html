@@ -5,15 +5,266 @@
 <header th:replace="~{layout :: header('plays')}"></header>
 <main class="shell page">
     <h1>플레이·정정 관리</h1>
-    <p class="sample">예시 · 플레이기록 목록</p>
-    <div class="table-panel">
-        <table aria-label="플레이기록 목록">
-            <thead><tr><th scope="col">일시</th><th scope="col">기계</th><th scope="col">상품</th><th scope="col">결과</th><th scope="col">지불금액</th></tr></thead>
-            <tbody>
-                <tr><td>2026-11-01 00:00</td><td>인형뽑기 A</td><td>곰 인형 키링</td><td>실패</td><td>1,000원</td></tr>
-            </tbody>
-        </table>
-    </div>
+    <p th:if="${previewMode}" class="sample">예시 데이터로 등록·정정 결과를 확인합니다. 입력한 내용은 저장되지 않습니다.</p>
+
+    <section class="inventory-section" aria-labelledby="play-search-title">
+        <h2 id="play-search-title">플레이기록 검색</h2>
+        <form method="get" th:action="@{/plays}" th:object="${filter}">
+            <div class="master-fields">
+                <div>
+                    <label for="storeId">매장</label>
+                    <select th:field="*{storeId}">
+                        <option value="">전체 매장</option>
+                        <option th:each="store : ${stores}" th:value="${store.id}" th:text="${store.name}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{storeId}"></p>
+                </div>
+                <div>
+                    <label for="machineId">기계</label>
+                    <select th:field="*{machineId}">
+                        <option value="">전체 기계</option>
+                        <option th:each="machine : ${machines}" th:value="${machine.id}" th:text="${machine.displayName}"
+                                th:attr="data-store=${machine.storeId}"
+                                th:disabled="${!#strings.isEmpty(filter.storeId) and machine.storeId != filter.storeId}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{machineId}"></p>
+                </div>
+                <div>
+                    <label for="resultStatus">결과</label>
+                    <select th:field="*{resultStatus}">
+                        <option value="">전체 결과</option>
+                        <option th:each="result : ${resultOptions}" th:value="${result}" th:text="${result}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{resultStatus}"></p>
+                </div>
+                <div>
+                    <label for="startDate">시작일</label>
+                    <input type="date" th:field="*{startDate}">
+                    <p class="master-field-error" th:errors="*{startDate}"></p>
+                </div>
+                <div>
+                    <label for="endDate">종료일</label>
+                    <input type="date" th:field="*{endDate}">
+                    <p class="master-field-error" th:errors="*{endDate}"></p>
+                </div>
+            </div>
+            <button type="submit" class="inventory-button">검색</button>
+            <a class="inventory-reset" th:href="@{/plays}">초기화</a>
+        </form>
+        <div class="table-panel inventory-results">
+            <table aria-label="플레이기록 목록">
+                <thead>
+                <tr><th scope="col">일시</th><th scope="col">매장</th><th scope="col">기계</th><th scope="col">상품</th>
+                    <th scope="col">결과</th><th scope="col">결제 금액</th><th scope="col">정정 버전</th><th scope="col">작업</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${plays}">
+                    <td th:text="${row.playedAt}"></td>
+                    <td th:text="${row.storeName}"></td>
+                    <td th:text="${row.machineName}"></td>
+                    <td th:text="${row.productName}"></td>
+                    <td th:text="${row.resultStatus}"></td>
+                    <td th:text="${row.paidAmount.toPlainString() + '원'}"></td>
+                    <td th:text="${row.version}"></td>
+                    <td><a th:href="@{/plays(edit=${row.id},storeId=${filter.storeId},machineId=${filter.machineId},
+                                               resultStatus=${filter.resultStatus},startDate=${filter.startDate},endDate=${filter.endDate})} + '#play-correction'">정정</a></td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(plays)}"><td colspan="8">표시할 플레이기록이 없습니다.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="play-registration" class="master-panel" aria-labelledby="play-registration-title">
+        <h2 id="play-registration-title">플레이 등록</h2>
+        <form method="post" th:action="@{/plays/register} + '#play-registration'" th:object="${createPlay}">
+            <th:block th:replace="~{plays :: keepFilter}"></th:block>
+            <input th:if="${selectedPlay != null}" type="hidden" name="edit" th:value="${selectedPlay.id}">
+            <p th:each="error : ${#fields.globalErrors()}" class="master-field-error" role="alert" th:text="${error}"></p>
+            <div class="master-fields">
+                <div>
+                    <label for="createStoreId">매장</label>
+                    <select th:field="*{createStoreId}" required>
+                        <option value="">매장 선택</option>
+                        <option th:each="store : ${stores}" th:value="${store.id}" th:text="${store.name}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{createStoreId}"></p>
+                </div>
+                <div>
+                    <label for="createMachineId">운영 기계</label>
+                    <select th:field="*{createMachineId}" required>
+                        <option value="">기계 선택</option>
+                        <option th:each="machine : ${operatingMachines}" th:value="${machine.id}" th:text="${machine.displayName}"
+                                th:attr="data-store=${machine.storeId}"
+                                th:disabled="${machine.storeId != createPlay.createStoreId}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{createMachineId}"></p>
+                </div>
+                <div>
+                    <label for="createProductId">시도한 상품</label>
+                    <select id="createProductId" name="createProductId" required>
+                        <option value="">배치 상품 선택</option>
+                        <option th:each="item : ${placements}" th:value="${item.productId}" th:text="${item.displayName}"
+                                th:attr="data-machine=${item.machineId}"
+                                th:disabled="${item.machineId != createPlay.createMachineId}"
+                                th:selected="${item.machineId == createPlay.createMachineId and item.productId == createPlay.createProductId}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{createProductId}"></p>
+                </div>
+                <div>
+                    <label for="createResult">결과</label>
+                    <select th:field="*{createResult}" required>
+                        <option th:each="result : ${resultOptions}" th:value="${result}" th:text="${result}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{createResult}"></p>
+                </div>
+                <div>
+                    <label for="paidAmount">결제 금액 (원)</label>
+                    <input type="text" inputmode="decimal" th:field="*{paidAmount}" required>
+                    <p class="master-field-error" th:errors="*{paidAmount}"></p>
+                </div>
+                <div>
+                    <label for="playedAt">플레이 일시</label>
+                    <input type="datetime-local" step="1" th:field="*{playedAt}" required>
+                    <p class="master-field-error" th:errors="*{playedAt}"></p>
+                </div>
+            </div>
+            <button class="master-submit" type="submit" th:text="${previewMode ? '등록 입력 확인' : '플레이 등록'}"></button>
+        </form>
+        <div class="inventory-result" th:if="${createdPlay != null}">
+            <p class="master-feedback" role="status" th:text="${previewMode ? '예시 등록 결과' : '플레이를 등록했습니다.'}"></p>
+            <p th:text="${createdPlay.playedAt + ' · ' + createdPlay.machineName + ' · ' + createdPlay.productName + ' · ' + createdPlay.resultStatus}"></p>
+            <dl class="inventory-totals">
+                <div><dt>등록 후 재고</dt><dd th:text="${createdPlay.afterQuantity}"></dd></div>
+                <div><dt>기계 상태</dt><dd th:text="${createdPlay.machineStatus}"></dd></div>
+                <div><dt>재고 상태 변화</dt><dd th:text="${createdPlay.stockTransition}"></dd></div>
+            </dl>
+        </div>
+    </section>
+
+    <section id="play-correction" class="master-panel" aria-labelledby="play-correction-title">
+        <h2 id="play-correction-title">플레이 정정</h2>
+        <p th:if="${selectedPlay == null and correction == null}" class="sample">목록에서 정정할 기록을 선택하세요.</p>
+        <th:block th:if="${selectedPlay == null and correction != null}" th:object="${correction}">
+            <p class="master-field-error" role="alert" th:errors="*{playId}"></p>
+            <p th:each="error : ${#fields.globalErrors()}" class="master-field-error" role="alert" th:text="${error}"></p>
+        </th:block>
+        <th:block th:if="${selectedPlay != null}">
+            <p th:text="${'기록 #' + selectedPlay.id + ' · ' + selectedPlay.playedAt + ' · ' + selectedPlay.machineName + ' · ' + selectedPlay.productName + ' · ' + selectedPlay.resultStatus}"></p>
+            <form method="post" th:action="@{/plays/correct} + '#play-correction'" th:object="${correction}">
+                <th:block th:replace="~{plays :: keepFilter}"></th:block>
+                <input type="hidden" th:field="*{playId}">
+                <input type="hidden" th:field="*{expectedVersion}">
+                <p th:text="${'조회 버전 ' + correction.expectedVersion}"></p>
+                <p class="master-field-error" th:errors="*{playId}"></p>
+                <p class="master-field-error" th:errors="*{expectedVersion}"></p>
+                <p th:each="error : ${#fields.globalErrors()}" class="master-field-error" role="alert" th:text="${error}"></p>
+                <a th:if="${versionConflict == true or #fields.hasErrors('expectedVersion')}"
+                   th:href="@{/plays(edit=${selectedPlay.id},storeId=${filter.storeId},machineId=${filter.machineId},
+                                    resultStatus=${filter.resultStatus},startDate=${filter.startDate},endDate=${filter.endDate})} + '#play-correction'">최신 기록 다시 조회</a>
+                <div class="master-fields">
+                    <div>
+                        <label for="newResult">변경 결과</label>
+                        <select th:field="*{newResult}" required>
+                            <option th:each="result : ${resultOptions}" th:value="${result}" th:text="${result}"></option>
+                        </select>
+                        <p class="master-field-error" th:errors="*{newResult}"></p>
+                    </div>
+                    <div>
+                        <label for="newProductId">변경 상품</label>
+                        <select th:field="*{newProductId}" required>
+                            <option value="">배치 상품 선택</option>
+                            <option th:each="item : ${correctionProducts}" th:value="${item.productId}" th:text="${item.displayName}"></option>
+                        </select>
+                        <p class="master-field-error" th:errors="*{newProductId}"></p>
+                    </div>
+                    <div>
+                        <label for="reason">정정 사유</label>
+                        <input type="text" th:field="*{reason}" maxlength="200" required>
+                        <p class="master-field-error" th:errors="*{reason}"></p>
+                    </div>
+                </div>
+                <button class="master-submit" type="submit" th:disabled="${versionConflict}"
+                        th:text="${previewMode ? '정정 입력 확인' : '정정 저장'}"></button>
+            </form>
+
+            <div class="inventory-result" th:if="${correctionOutcome != null}">
+                <p class="master-feedback" role="status"
+                   th:text="${(previewMode ? '예시 정정 결과' : '정정했습니다.') + ' · 갱신 버전 ' + correctionOutcome.newVersion + ' · 기계 상태 ' + correctionOutcome.machineStatus}"></p>
+                <div class="table-panel">
+                    <table aria-label="정정 후 상품 재고">
+                        <thead><tr><th scope="col">상품</th><th scope="col">현재 수량</th><th scope="col">재고 상태 변화</th></tr></thead>
+                        <tbody>
+                        <tr th:each="stock : ${correctionOutcome.stocks}">
+                            <td th:text="${stock.productName}"></td>
+                            <td th:text="${stock.currentQuantity}"></td>
+                            <td th:text="${stock.stockTransition}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <h3>정정 이력</h3>
+            <div class="table-panel">
+                <table aria-label="플레이 정정 이력">
+                    <thead><tr><th scope="col">정정 일시</th><th scope="col">버전</th><th scope="col">변경 전</th>
+                        <th scope="col">변경 후</th><th scope="col">사유</th></tr></thead>
+                    <tbody>
+                    <tr th:each="entry : ${correctionLogs}">
+                        <td th:text="${entry.correctedAt}"></td>
+                        <td th:text="${entry.version}"></td>
+                        <td th:text="${entry.beforeResult + ' · ' + entry.beforeProductName}"></td>
+                        <td th:text="${entry.afterResult + ' · ' + entry.afterProductName}"></td>
+                        <td th:text="${entry.reason}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(correctionLogs)}"><td colspan="5">정정 이력이 없습니다.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </th:block>
+    </section>
 </main>
+
+<th:block th:remove="all">
+    <th:block th:fragment="keepFilter">
+        <input type="hidden" name="storeId" th:value="${filter.storeId}">
+        <input type="hidden" name="machineId" th:value="${filter.machineId}">
+        <input type="hidden" name="resultStatus" th:value="${filter.resultStatus}">
+        <input type="hidden" name="startDate" th:value="${filter.startDate}">
+        <input type="hidden" name="endDate" th:value="${filter.endDate}">
+    </th:block>
+</th:block>
+<script>
+    const searchStore = document.getElementById('storeId');
+    const searchMachine = document.getElementById('machineId');
+    const createStore = document.getElementById('createStoreId');
+    const createMachine = document.getElementById('createMachineId');
+    const createProduct = document.getElementById('createProductId');
+
+    function filterOptions(select, attribute, match, allowAll) {
+        for (const option of select.options) {
+            if (!option.value) continue;
+            const available = (allowAll && !match) || option.dataset[attribute] === match;
+            if (!available && option.selected) select.selectedIndex = 0;
+            option.hidden = !available;
+            option.disabled = !available;
+        }
+    }
+
+    function filterProducts() {
+        filterOptions(createProduct, 'machine', createMachine.value, false);
+    }
+
+    function filterRegistration() {
+        filterOptions(createMachine, 'store', createStore.value, false);
+        filterProducts();
+    }
+
+    searchStore.addEventListener('change', () => filterOptions(searchMachine, 'store', searchStore.value, true));
+    createStore.addEventListener('change', filterRegistration);
+    createMachine.addEventListener('change', filterProducts);
+    filterOptions(searchMachine, 'store', searchStore.value, true);
+    filterRegistration();
+</script>
 </body>
 </html>
