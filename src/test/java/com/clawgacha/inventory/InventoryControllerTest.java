@@ -2,6 +2,7 @@ package com.clawgacha.inventory;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -272,11 +273,11 @@ class InventoryControllerTest {
     private ResultMatcher stockQuantities(Integer... expected) {
         return result -> {
             List<?> rows = (List<?>) result.getModelAndView().getModel().get("rows");
-            List<Integer> quantities = new ArrayList<>();
+            List<BigInteger> quantities = new ArrayList<>();
             for (Object row : rows) {
-                quantities.add(((InventoryPreview.Stock) row).getQuantity());
+                quantities.add(((InventoryService.Stock) row).getQuantity());
             }
-            assertEquals(List.of(expected), quantities);
+            assertEquals(Arrays.stream(expected).map(BigInteger::valueOf).toList(), quantities);
         };
     }
 
@@ -284,10 +285,10 @@ class InventoryControllerTest {
         return result -> {
             List<?> changes = (List<?>) result.getModelAndView().getModel().get("changes");
             assertEquals(1, changes.size());
-            InventoryController.DraftChange change = (InventoryController.DraftChange) changes.get(0);
-            assertEquals(productId, change.getProductId());
-            assertEquals(BigInteger.valueOf(delta), change.getDelta());
-            assertEquals(reason, change.getReason());
+            InventoryService.DraftChange change = (InventoryService.DraftChange) changes.get(0);
+            assertEquals(productId, change.productId());
+            assertEquals(BigInteger.valueOf(delta), change.delta());
+            assertEquals(reason, change.reason());
         };
     }
 }

@@ -65,6 +65,7 @@ public class InventoryForms {
     public static class Draft {
         private String draftMachineId;
         private String draftRequestId;
+        private int draftPage = 1;
         private List<Line> lines = new ArrayList<>();
 
         public String getDraftMachineId() {
@@ -81,6 +82,14 @@ public class InventoryForms {
 
         public void setDraftRequestId(String draftRequestId) {
             this.draftRequestId = draftRequestId;
+        }
+
+        public int getDraftPage() {
+            return draftPage;
+        }
+
+        public void setDraftPage(int draftPage) {
+            this.draftPage = draftPage;
         }
 
         public List<Line> getLines() {

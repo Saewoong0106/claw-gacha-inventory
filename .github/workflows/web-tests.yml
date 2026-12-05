@@ -133,4 +133,4 @@ jobs:
           PROMPT PASS Oracle upgrade from 4 procedures and 3 triggers
           EXIT SUCCESS
           SQL
-      - run: mvn --batch-mode -Dtest=OracleInventoryIntegrationTest test
+      - run: mvn --batch-mode -Dtest='Oracle*IntegrationTest' test

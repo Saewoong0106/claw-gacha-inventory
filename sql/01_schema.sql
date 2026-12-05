@@ -80,3 +80,4 @@ CREATE TABLE 플레이기록 (
 CREATE SEQUENCE SEQ_PLAY_ID START WITH 1 INCREMENT BY 1 NOCYCLE;
 
 @@schema_extensions.sql
+@@10_master_data_ids.sql

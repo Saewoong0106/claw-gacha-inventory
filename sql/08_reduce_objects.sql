@@ -28,3 +28,4 @@ END;
 /
 
 @@09_character_lengths.sql
+@@10_master_data_ids.sql

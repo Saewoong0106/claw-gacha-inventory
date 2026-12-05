@@ -5,7 +5,7 @@
 <header th:replace="~{layout :: header('master-data')}"></header>
 <main class="shell page">
     <h1>기본 정보 관리</h1>
-    <p class="sample">예시 데이터입니다. Oracle 연결 전에는 입력값만 확인할 수 있으며 등록·수정 내용은 저장되지 않습니다.</p>
+    <p th:if="${previewMode}" class="sample">예시 데이터입니다. Oracle 연결 전에는 입력값만 확인할 수 있으며 등록·수정 내용은 저장되지 않습니다.</p>
     <nav class="master-sections" aria-label="기본 정보 관리 항목">
         <a th:each="item : ${sections}" th:href="@{/master-data(section=${item.key})}"
            th:attr="aria-current=${item == section ? 'page' : null}" th:text="${item.label}"></a>
@@ -36,11 +36,13 @@
             <h2 id="master-form-title" th:text="${formTitle}"></h2>
             <a th:if="${edit != null}" th:href="@{/master-data(section=${section.key})} + '#master-form'">등록 입력으로 돌아가기</a>
         </div>
+        <p th:if="${saveMessage}" th:text="${saveMessage}" role="status" class="master-feedback"></p>
         <p th:if="${checked}" role="status" class="master-feedback">입력값 검증을 통과했습니다. 데이터는 저장되지 않았습니다.</p>
         <form method="post" th:action="@{/master-data} + '#master-form'" th:object="${masterDataForm}">
             <input type="hidden" name="section" th:value="${section.key}">
             <input th:if="${edit != null}" type="hidden" name="edit" th:value="${edit}">
             <p th:if="${#fields.hasAnyErrors()}" role="alert" class="master-field-error">입력 항목의 오류를 확인하세요.</p>
+            <p th:each="error : ${#fields.globalErrors()}" th:text="${error}" class="master-field-error"></p>
             <div class="master-fields">
                 <div th:if="${section.key != 'contact'}">
                     <label for="name" th:text="${section.nameLabel}"></label>
@@ -140,7 +142,8 @@
                     </div>
                 </th:block>
             </div>
-            <button class="master-submit" type="submit">입력값 확인</button>
+            <button class="master-submit" type="submit"
+                    th:text="${previewMode ? '입력값 확인' : (edit == null ? '등록' : '수정 저장')}"></button>
         </form>
     </section>
 </main>

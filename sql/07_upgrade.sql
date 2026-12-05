@@ -29,3 +29,4 @@ DROP PROCEDURE sp_change_stock;
 DROP PROCEDURE sp_machine_stats;
 
 @@09_character_lengths.sql
+@@10_master_data_ids.sql

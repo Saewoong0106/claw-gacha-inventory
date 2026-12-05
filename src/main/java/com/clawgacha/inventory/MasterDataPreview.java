@@ -1,69 +1,33 @@
 package com.clawgacha.inventory;
 
 import java.util.List;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+@Profile("!oracle")
 @Component
-class MasterDataPreview {
+class MasterDataPreview implements MasterDataService {
     private static final Option SUPPLIER = new Option("1", "예시 공급업체");
     private static final Option MANAGER = new Option("1", "예시 담당자");
     private static final Option STORE = new Option("1", "예시 매장");
 
-    static class Option {
-        private final String id;
-        private final String label;
-
-        Option(String id, String label) {
-            this.id = id;
-            this.label = label;
-        }
-
-        public String getId() {
-            return id;
-        }
-
-        public String getLabel() {
-            return label;
-        }
-    }
-
-    static class Row {
-        private final String key;
-        private final List<String> cells;
-        private final MasterDataForm form;
-
-        Row(String key, List<String> cells, MasterDataForm form) {
-            this.key = key;
-            this.cells = cells;
-            this.form = form;
-        }
-
-        public String getKey() {
-            return key;
-        }
-
-        public List<String> getCells() {
-            return cells;
-        }
-
-        public MasterDataForm getForm() {
-            return form;
-        }
-    }
-
-    List<Option> supplierOptions() {
+    @Override
+    public List<Option> supplierOptions() {
         return List.of(SUPPLIER);
     }
 
-    List<Option> managerOptions() {
+    @Override
+    public List<Option> managerOptions() {
         return List.of(MANAGER);
     }
 
-    List<Option> storeOptions() {
+    @Override
+    public List<Option> storeOptions() {
         return List.of(STORE);
     }
 
-    List<Row> rows(MasterDataSection section) {
+    @Override
+    public List<Row> rows(MasterDataSection section) {
         if (section == MasterDataSection.SUPPLIER) {
             return List.of(supplier());
         }
@@ -135,6 +99,16 @@ class MasterDataPreview {
         form.setName("예시 곰 인형");
         form.setProductType("인형");
         form.setSupplierId(SUPPLIER.getId());
-        return new Row("1", List.of("1", form.getName(), form.getProductType(), SUPPLIER.getLabel()), form);
+        return new Row("1", List.of("1", form.getName(), form.getProductType(), SUPPLIER.getLabel(), "배치됨"), form);
+    }
+
+    @Override
+    public boolean save(MasterDataSection section, Row original, MasterDataForm form) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public boolean isPreview() {
+        return true;
     }
 }
