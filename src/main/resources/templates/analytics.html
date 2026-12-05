@@ -5,15 +5,251 @@
 <header th:replace="~{layout :: header('analytics')}"></header>
 <main class="shell page">
     <h1>운영·확률 분석</h1>
-    <p class="sample">예시 · 플레이 10회 이상 기계 / 2026-11-02</p>
-    <div class="table-panel">
-        <table aria-label="기계 이용 실적">
-            <thead><tr><th scope="col">기계</th><th scope="col">플레이</th><th scope="col">성공</th><th scope="col">성공률</th><th scope="col">매출</th></tr></thead>
-            <tbody>
-                <tr><td>인형뽑기 A</td><td>10회</td><td>2회</td><td>20%</td><td>10,000원</td></tr>
-            </tbody>
-        </table>
-    </div>
+    <p th:if="${previewMode}" class="sample">분석별 예시 결과를 확인할 수 있습니다.</p>
+    <section id="module-analysis" class="master-panel" aria-labelledby="module-analysis-title">
+        <h2 id="module-analysis-title">운영 분석 M1~M9</h2>
+        <form method="get" th:action="@{/analytics} + '#module-analysis'" th:object="${moduleFilter}">
+            <input type="hidden" name="run" value="module">
+            <div class="master-fields">
+                <div>
+                    <label for="module">분석 항목</label>
+                    <select th:field="*{module}" aria-describedby="module-description">
+                        <option th:each="item : ${modules}" th:value="${item.code}" th:text="${item.title}"
+                                th:attr="data-description=${item.description},data-period=${item.usesPeriod},
+                                         data-region=${item.usesRegion},data-base-region=${item.usesBaseRegion},
+                                         data-store=${item.usesStore},data-machine-type=${item.usesMachineType},
+                                         data-product-type=${item.usesProductType},data-top-n=${item.usesTopN},
+                                         data-win-rate=${item.usesMinPlaysAndDeviation}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{module}"></p>
+                    <p id="module-description" class="sample" th:text="${selectedModule.description}"></p>
+                </div>
+                <div data-module-field="period" th:hidden="${!selectedModule.usesPeriod}">
+                    <label for="startDate">시작일</label>
+                    <input type="date" th:field="*{startDate}" th:disabled="${!selectedModule.usesPeriod}" required>
+                    <p class="master-field-error" th:errors="*{startDate}"></p>
+                </div>
+                <div data-module-field="period" th:hidden="${!selectedModule.usesPeriod}">
+                    <label for="endDate">종료일</label>
+                    <input type="date" th:field="*{endDate}" th:disabled="${!selectedModule.usesPeriod}" required>
+                    <p class="master-field-error" th:errors="*{endDate}"></p>
+                </div>
+                <div data-module-field="region" th:hidden="${!selectedModule.usesRegion}">
+                    <label for="region">지역</label>
+                    <select th:field="*{region}" th:disabled="${!selectedModule.usesRegion}">
+                        <option value="">전체 지역</option>
+                        <option th:each="item : ${regions}" th:value="${item}" th:text="${item}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{region}"></p>
+                </div>
+                <div data-module-field="baseRegion" th:hidden="${!selectedModule.usesBaseRegion}">
+                    <label for="baseRegion">기준 지역</label>
+                    <select th:field="*{baseRegion}" th:disabled="${!selectedModule.usesBaseRegion}" required>
+                        <option value="">기준 지역 선택</option>
+                        <option th:each="item : ${regions}" th:value="${item}" th:text="${item}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{baseRegion}"></p>
+                </div>
+                <div data-module-field="store" th:hidden="${!selectedModule.usesStore}">
+                    <label for="storeId">매장</label>
+                    <select th:field="*{storeId}" th:disabled="${!selectedModule.usesStore}">
+                        <option value="">전체 매장</option>
+                        <option th:each="store : ${stores}" th:value="${store.id}" th:text="${store.name}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{storeId}"></p>
+                </div>
+                <div data-module-field="machineType" th:hidden="${!selectedModule.usesMachineType}">
+                    <label for="machineType">기계 종류</label>
+                    <select th:field="*{machineType}" th:disabled="${!selectedModule.usesMachineType}">
+                        <option value="">전체 종류</option>
+                        <option th:each="item : ${machineTypes}" th:value="${item}" th:text="${item}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{machineType}"></p>
+                </div>
+                <div data-module-field="productType" th:hidden="${!selectedModule.usesProductType}">
+                    <label for="productType">상품 종류</label>
+                    <select th:field="*{productType}" th:disabled="${!selectedModule.usesProductType}">
+                        <option value="">전체 종류</option>
+                        <option th:each="item : ${productTypes}" th:value="${item}" th:text="${item}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{productType}"></p>
+                </div>
+                <div data-module-field="topN" th:hidden="${!selectedModule.usesTopN}">
+                    <label for="topN">최대 결과 수</label>
+                    <input type="text" inputmode="numeric" th:field="*{topN}" th:disabled="${!selectedModule.usesTopN}" required>
+                    <p class="master-field-error" th:errors="*{topN}"></p>
+                </div>
+                <div data-module-field="winRate" th:hidden="${!selectedModule.usesMinPlaysAndDeviation}">
+                    <label for="minPlays">최소 플레이 수</label>
+                    <input type="text" inputmode="numeric" th:field="*{minPlays}" th:disabled="${!selectedModule.usesMinPlaysAndDeviation}" required>
+                    <p class="master-field-error" th:errors="*{minPlays}"></p>
+                </div>
+                <div data-module-field="winRate" th:hidden="${!selectedModule.usesMinPlaysAndDeviation}">
+                    <label for="allowedDeviation">허용편차 (%p)</label>
+                    <input type="text" inputmode="decimal" th:field="*{allowedDeviation}" th:disabled="${!selectedModule.usesMinPlaysAndDeviation}" required>
+                    <p class="master-field-error" th:errors="*{allowedDeviation}"></p>
+                </div>
+                <div>
+                    <label for="sort">정렬</label>
+                    <select id="sort" name="sort">
+                        <th:block th:each="item : ${modules}">
+                            <option th:each="sortOption : ${item.sorts}" th:attr="data-module=${item.code}"
+                                    th:value="${sortOption.key}" th:text="${sortOption.value}"
+                                    th:hidden="${item != selectedModule}" th:disabled="${item != selectedModule}"
+                                    th:selected="${item == selectedModule and sortOption.key == (#strings.isEmpty(moduleFilter.sort) ? item.defaultSort : moduleFilter.sort)}"></option>
+                        </th:block>
+                    </select>
+                    <p class="master-field-error" th:errors="*{sort}"></p>
+                </div>
+            </div>
+            <button class="master-submit" type="submit">분석 조회</button>
+        </form>
+        <div th:if="${moduleReport != null}" class="inventory-result">
+            <h3 id="module-results-title" th:text="${moduleReport.module.title}"></h3>
+            <div class="table-panel">
+                <table aria-labelledby="module-results-title">
+                    <thead><tr><th scope="col" th:each="column : ${moduleReport.columns}" th:text="${column}"></th></tr></thead>
+                    <tbody>
+                    <tr th:each="row : ${moduleReport.rows}">
+                        <td th:each="cell : ${row.cells}" th:text="${cell}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(moduleReport.rows)}">
+                        <td th:colspan="${#lists.size(moduleReport.columns)}">조건에 맞는 분석 결과가 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section id="diagnosis" class="master-panel" aria-labelledby="diagnosis-title">
+        <h2 id="diagnosis-title">인형뽑기 확률 진단</h2>
+        <form method="get" th:action="@{/analytics} + '#diagnosis'" th:object="${diagnosisFilter}">
+            <input type="hidden" name="run" value="diagnosis">
+            <div class="master-fields">
+                <div>
+                    <label for="diagStoreId">매장</label>
+                    <select th:field="*{diagStoreId}">
+                        <option value="">전체 매장</option>
+                        <option th:each="store : ${stores}" th:value="${store.id}" th:text="${store.name}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{diagStoreId}"></p>
+                </div>
+                <div>
+                    <label for="diagStartDate">시작일</label>
+                    <input type="date" th:field="*{diagStartDate}" required>
+                    <p class="master-field-error" th:errors="*{diagStartDate}"></p>
+                </div>
+                <div>
+                    <label for="diagEndDate">종료일</label>
+                    <input type="date" th:field="*{diagEndDate}" required>
+                    <p class="master-field-error" th:errors="*{diagEndDate}"></p>
+                </div>
+                <div>
+                    <label for="diagMinPlays">최소 플레이 수</label>
+                    <input type="text" inputmode="numeric" th:field="*{diagMinPlays}" required>
+                    <p class="master-field-error" th:errors="*{diagMinPlays}"></p>
+                </div>
+                <div>
+                    <label for="diagAllowedDeviation">허용편차 (%p)</label>
+                    <input type="text" inputmode="decimal" th:field="*{diagAllowedDeviation}" required>
+                    <p class="master-field-error" th:errors="*{diagAllowedDeviation}"></p>
+                </div>
+                <div>
+                    <label for="diagSort">정렬</label>
+                    <select th:field="*{diagSort}">
+                        <option th:each="item : ${diagnosisSorts}" th:value="${item.key}" th:text="${item.value}"></option>
+                    </select>
+                    <p class="master-field-error" th:errors="*{diagSort}"></p>
+                </div>
+            </div>
+            <button class="master-submit" type="submit">진단 조회</button>
+        </form>
+        <div th:if="${diagnosisReport != null}" class="inventory-result">
+            <h3 id="diagnosis-results-title">진단 결과</h3>
+            <p class="sample">편차는 소수 둘째 자리까지 표시하며, 이상 여부는 반올림 전 편차로 판정합니다.</p>
+            <dl class="inventory-totals">
+                <div><dt>진단 기계</dt><dd th:text="${diagnosisReport.diagnosedCount}"></dd></div>
+                <div><dt>이상 기계</dt><dd th:text="${diagnosisReport.anomalyCount}"></dd></div>
+                <div><dt>표본 미달</dt><dd th:text="${diagnosisReport.sampleShortageCount}"></dd></div>
+            </dl>
+            <p th:if="${inspectionOutcome != null}" class="master-feedback" role="status"
+               th:text="${previewMode ? '예시 환경에서 점검 전환 입력을 확인했습니다.' :
+                   ('요청 ' + inspectionOutcome.requestedCount + '대 · 점검 전환 ' + inspectionOutcome.transitionedCount +
+                    '대 · 조건 미충족으로 건너뜀 ' + inspectionOutcome.skippedCount + '대')}"></p>
+            <form method="post" th:action="@{/analytics/inspect} + '#diagnosis'" th:object="${inspect}">
+                <input type="hidden" name="diagStoreId" th:value="${diagnosisFilter.diagStoreId}">
+                <input type="hidden" name="diagStartDate" th:value="${diagnosisFilter.diagStartDate}">
+                <input type="hidden" name="diagEndDate" th:value="${diagnosisFilter.diagEndDate}">
+                <input type="hidden" name="diagMinPlays" th:value="${diagnosisFilter.diagMinPlays}">
+                <input type="hidden" name="diagAllowedDeviation" th:value="${diagnosisFilter.diagAllowedDeviation}">
+                <input type="hidden" name="diagSort" th:value="${diagnosisFilter.diagSort}">
+                <p class="master-field-error" role="alert" th:errors="*{machineIds}"></p>
+                <div class="table-panel">
+                    <table aria-labelledby="diagnosis-results-title">
+                        <thead>
+                        <tr><th scope="col">점검 선택</th><th scope="col">매장</th><th scope="col">기계</th><th scope="col">상태</th>
+                            <th scope="col">플레이</th><th scope="col">성공</th><th scope="col">목표성공률</th>
+                            <th scope="col">실측성공률</th><th scope="col">편차 (%p)</th><th scope="col">판정</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="row : ${diagnosisReport.rows}">
+                            <td>
+                                <input th:if="${row.inspectable}" type="checkbox" th:field="*{machineIds}"
+                                       th:value="${row.machineId}" th:attr="aria-label=${row.machineName + ' 점검 선택'}">
+                                <span th:unless="${row.inspectable}">—</span>
+                            </td>
+                            <td th:text="${row.storeName}"></td>
+                            <td th:text="${row.machineName}"></td>
+                            <td th:text="${row.status}"></td>
+                            <td th:text="${row.playCount}"></td>
+                            <td th:text="${row.successCount}"></td>
+                            <td th:text="${row.targetRateText}"></td>
+                            <td th:text="${row.actualRateText}"></td>
+                            <td th:text="${row.deviationText}"></td>
+                            <td th:text="${row.judgmentText}"></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(diagnosisReport.rows)}"><td colspan="10">진단할 기계가 없습니다.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <button th:if="${!#lists.isEmpty(diagnosisReport.rows.?[inspectable])}" class="master-submit" type="submit"
+                        th:text="${previewMode ? '점검 전환 입력 확인' : '선택 기계 점검으로 전환'}"></button>
+            </form>
+        </div>
+    </section>
 </main>
+<script>
+    const moduleSelect = document.getElementById('module');
+    const sortSelect = document.getElementById('sort');
+    const description = document.getElementById('module-description');
+    const moduleFields = document.querySelectorAll('[data-module-field]');
+
+    function showModuleInputs() {
+        const selected = moduleSelect.selectedOptions[0];
+        if (!selected) return;
+
+        description.textContent = selected.dataset.description;
+        for (const field of moduleFields) {
+            const enabled = selected.dataset[field.dataset.moduleField] === 'true';
+            field.hidden = !enabled;
+            field.querySelector('input, select').disabled = !enabled;
+        }
+
+        let first = null;
+        for (const option of sortSelect.options) {
+            const enabled = option.dataset.module === selected.value;
+            option.hidden = !enabled;
+            option.disabled = !enabled;
+            if (enabled && first === null) first = option;
+        }
+        if (first && (!sortSelect.selectedOptions[0] || sortSelect.selectedOptions[0].disabled)) {
+            first.selected = true;
+        }
+    }
+
+    moduleSelect.addEventListener('change', showModuleInputs);
+    showModuleInputs();
+</script>
 </body>
 </html>

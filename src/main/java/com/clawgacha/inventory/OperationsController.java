@@ -9,14 +9,4 @@ class OperationsController {
     String home() {
         return "home";
     }
-
-    @GetMapping("/overview")
-    String overview() {
-        return "overview";
-    }
-
-    @GetMapping("/analytics")
-    String analytics() {
-        return "analytics";
-    }
 }
